@@ -1,0 +1,1117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Settlement Match · Institutional Clearing Desk (ISO 20022 / CNAPS)</title>
+<style>
+:root{
+  /* High-density institutional data-grid neutral palette */
+  --chrome:#161e29;
+  --chrome-hover:#232e3f;
+  --chrome-border:#2c394b;
+  --chrome-fg:#e6edf3;
+  --chrome-muted:#9fb0c4;
+
+  --bg:#ffffff;
+  --surface:#f5f7f9;
+  --surface-alt:#fafbfc;
+  --row-hover:#eef4fb;
+  --row-selected:#e3eefc;
+  --row-cursor:#f0f6ff;
+
+  --border:#cfd7e0;
+  --border-grid:#e3e8ee;
+  --border-strong:#9fb0c2;
+
+  --fg:#111924;
+  --fg-sec:#374352;
+  --fg-muted:#546273;
+
+  --accent:#0b5cab;
+  --accent-hover:#084785;
+  --accent-fg:#ffffff;
+
+  /* Exception-only semantic signals (silent normal, screaming exceptions) */
+  --ok:#146c38;
+  --ok-bg:#ecf7f0;
+  --warn:#9a4d00;
+  --warn-bg:#fef6e7;
+  --err:#b42318;
+  --err-bg:#fdf0ef;
+
+  --r:3px;
+  --font-sans:-apple-system,BlinkMacSystemFont,"Segoe UI","Inter","Helvetica Neue",Arial,sans-serif;
+  --font-mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  accent-color:var(--accent);
+  caret-color:var(--accent);
+  scrollbar-color:#b8c4d1 transparent;
+  scrollbar-width:thin;
+}
+::selection{background:#cfe3fc;color:var(--fg)}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--fg);font:12.5px/1.4 var(--font-sans);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
+button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:-1px}
+.mono{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.num{font-family:var(--font-mono);font-variant-numeric:tabular-nums;text-align:right}
+.muted{color:var(--fg-muted)}
+[hidden]{display:none!important}
+.ico{width:14px;height:14px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+/* Full-Viewport Edge-to-Edge Desktop Shell */
+.app{display:flex;flex-direction:column;height:100dvh;width:100vw;overflow:hidden}
+
+/* 1. Slim Dark Institutional App Bar (40px) */
+.appbar{height:40px;flex:none;background:var(--chrome);color:var(--chrome-fg);border-bottom:1px solid var(--chrome-border);display:flex;align-items:center;padding:0 12px;gap:16px}
+.app-brand{display:flex;align-items:center;gap:8px;font-weight:650;font-size:13px;letter-spacing:-.01em;padding-right:12px;border-right:1px solid var(--chrome-border);height:22px}
+.app-brand-tag{font-family:var(--font-mono);font-size:11px;font-weight:600;color:#8ec5fc;letter-spacing:.04em}
+.nav{display:flex;align-items:stretch;height:100%;gap:2px;overflow-x:auto;scrollbar-width:none}
+.nav::-webkit-scrollbar{display:none}
+.nav button{height:100%;padding:0 11px;font-size:12.5px;font-weight:500;color:var(--chrome-muted);position:relative;border-radius:0}
+.nav button:hover{color:var(--chrome-fg);background:var(--chrome-hover)}
+.nav button.active{color:#ffffff;font-weight:600}
+.nav button.active::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:#4da3ff}
+.nav-cnt{font-family:var(--font-mono);font-size:11px;padding:0 5px;line-height:16px;border-radius:2px;background:#2a384b;color:#dce8f7}
+.nav-cnt.alert{background:#7f1d1d;color:#fecaca}
+
+.appbar-right{margin-left:auto;display:flex;align-items:center;gap:12px;font-size:12px;color:var(--chrome-muted)}
+.appbar-meta{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.appbar-meta strong{color:var(--chrome-fg);font-weight:600}
+.cutoff-val{color:#fbbf24;font-weight:650}
+.appbar-sep{width:1px;height:16px;background:var(--chrome-border)}
+.appbar-btn{height:26px;padding:0 8px;border-radius:var(--r);color:var(--chrome-muted);font-size:12px}
+.appbar-btn:hover{background:var(--chrome-hover);color:var(--chrome-fg)}
+
+/* 2. Compact 34px Status & Quick-Filter Ribbon */
+.ribbon{min-height:34px;flex:none;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:3px 12px;gap:10px;overflow-x:auto;scrollbar-width:none}
+.ribbon::-webkit-scrollbar{display:none}
+.ribbon-group{display:flex;align-items:center;gap:4px}
+.stat-tab{height:26px;padding:0 9px;border-radius:var(--r);border:1px solid transparent;font-size:12px;color:var(--fg-sec);gap:6px}
+.stat-tab:hover{background:#e7ecf2}
+.stat-tab.active{background:var(--bg);border-color:var(--border-strong);color:var(--fg);font-weight:600}
+.stat-tab .v{font-family:var(--font-mono);font-weight:650;color:var(--fg)}
+.stat-tab .amt{font-family:var(--font-mono);font-size:11.5px;color:var(--fg-muted)}
+.sig-dot{width:6px;height:6px;border-radius:50%;flex:none}
+.sig-warn{background:var(--warn)}
+.sig-err{background:var(--err)}
+.ribbon-hint{font-size:11.5px;color:var(--fg-muted);white-space:nowrap}
+
+/* 3. Main Edge-to-Edge Workspace */
+.main{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.split-grids{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);overflow:hidden}
+.grid-pane{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}
+.grid-pane:first-child{border-right:1px solid var(--border)}
+
+.grid-toolbar{height:34px;flex:none;background:var(--surface-alt);border-bottom:1px solid var(--border);padding:0 10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.grid-title{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:650;color:var(--fg)}
+.grid-count{font-family:var(--font-mono);font-size:11.5px;color:var(--fg-muted);font-weight:500}
+.grid-tools{display:flex;align-items:center;gap:6px}
+
+/* Compact 24px Controls */
+.ctrl{height:24px;padding:0 8px;border:1px solid var(--border);border-radius:var(--r);background:var(--bg);font-size:12px;color:var(--fg)}
+.ctrl:hover:not(:disabled){border-color:var(--border-strong)}
+.ctrl-btn{height:24px;padding:0 8px;border:1px solid var(--border);border-radius:var(--r);background:var(--bg);font-size:12px;font-weight:500;color:var(--fg-sec)}
+.ctrl-btn:hover:not(:disabled){background:var(--surface);border-color:var(--border-strong);color:var(--fg)}
+.search-in{width:175px;padding-left:24px;background:var(--bg)}
+.search-wrap{position:relative;display:inline-flex;align-items:center}
+.search-wrap .ico{position:absolute;left:7px;color:var(--fg-muted);pointer-events:none;width:12px;height:12px}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:var(--r);overflow:hidden;background:var(--surface)}
+.seg button{height:22px;padding:0 8px;font-size:11.5px;color:var(--fg-sec)}
+.seg button.on{background:var(--bg);color:var(--accent);font-weight:600}
+.seg button+button{border-left:1px solid var(--border)}
+
+/* High-Density Data Grid (30px rows, crisp 1px gridlines) */
+.grid-scroll{flex:1;min-height:0;overflow:auto;background:var(--bg)}
+table.ag{width:100%;border-collapse:separate;border-spacing:0;font-size:12px;white-space:nowrap}
+table.ag thead th{
+  position:sticky;top:0;z-index:2;height:28px;
+  background:var(--surface);color:var(--fg-sec);font-weight:600;font-size:11.5px;
+  padding:0 8px;text-align:left;
+  border-bottom:1px solid var(--border);border-right:1px solid var(--border-grid);
+}
+table.ag thead th:last-child{border-right:none}
+table.ag thead th.num{text-align:right}
+table.ag tbody td{
+  height:30px;padding:0 8px;
+  border-bottom:1px solid var(--border-grid);border-right:1px solid #f0f3f7;
+  vertical-align:middle;color:var(--fg);
+}
+table.ag tbody td:last-child{border-right:none}
+table.ag tbody tr:nth-child(even) td{background:#fafbfd}
+table.ag tbody tr[data-pick]{cursor:pointer}
+table.ag tbody tr[data-pick]:hover td{background:var(--row-hover)}
+table.ag tbody tr.cursor td{background:var(--row-cursor)}
+table.ag tbody tr.picked td{background:var(--row-selected)}
+table.ag tbody tr.picked td:first-child{box-shadow:inset 2px 0 0 var(--accent)}
+table.ag tbody tr.locked td{color:var(--fg-muted);background:#f7f8fa}
+table.ag tbody tr.row-warn td{background:#fffdf7}
+table.ag tbody tr.row-warn.picked td{background:var(--row-selected)}
+
+.chk-col{width:28px;text-align:center;padding:0 4px!important}
+input[type=checkbox]{width:14px;height:14px;margin:0;cursor:pointer;vertical-align:middle}
+.id-link{font-family:var(--font-mono);font-size:12px;font-weight:600;color:var(--fg);text-underline-offset:2px}
+.id-link:hover{color:var(--accent);text-decoration:underline}
+
+/* Silent Normal + Screaming Exception Statuses */
+.st{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:500}
+.st-silent{color:var(--fg-sec)}
+.st-muted{color:var(--fg-muted)}
+.st-ok{color:var(--ok);font-weight:600}
+.st-info{color:var(--accent);font-weight:600}
+.st-warn{color:var(--warn);background:var(--warn-bg);padding:1px 6px;border-radius:2px;font-weight:600}
+.st-err{color:var(--err);background:var(--err-bg);padding:1px 6px;border-radius:2px;font-weight:600}
+
+/* 4. Docked Bottom Inspector: Field Diff (left) + Live Message Preview (right) */
+.dock{flex:none;height:192px;border-top:1px solid var(--border-strong);background:var(--bg);display:grid;grid-template-columns:minmax(0,1.45fr) minmax(300px,1fr);overflow:hidden}
+.dock-panel{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}
+.dock-panel:first-child{border-right:1px solid var(--border)}
+.dock-head{height:28px;flex:none;background:var(--surface);border-bottom:1px solid var(--border);padding:0 10px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;font-weight:650;color:var(--fg-sec)}
+.dock-tabs{display:inline-flex;align-items:center;gap:2px;height:100%}
+.dock-tab{height:100%;padding:0 8px;font-size:11.5px;font-weight:500;color:var(--fg-muted);position:relative}
+.dock-tab:hover{color:var(--fg)}
+.dock-tab.on{color:var(--accent);font-weight:650}
+.dock-tab.on::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--accent)}
+.dock-body{flex:1;min-height:0;overflow:auto;padding:8px 10px}
+.audit-mini{width:100%;border-collapse:collapse;font-size:11.5px}
+.audit-mini td{padding:4px 6px;border-bottom:1px solid var(--border-grid);vertical-align:top}
+.audit-mini tr:last-child td{border-bottom:none}
+.ev-code{font-family:var(--font-mono);font-size:11px;font-weight:600;color:var(--fg-sec)}
+.ev-code.warn{color:var(--warn)}
+.ev-code.err{color:var(--err)}
+.ev-code.ok{color:var(--ok)}
+.diag-box{display:flex;flex-direction:column;gap:8px;font-size:12px}
+.diag-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.diag-reason{padding:8px 10px;border-radius:var(--r);background:var(--surface);border:1px solid var(--border-grid);color:var(--fg-sec);line-height:1.5}
+.diag-reason.warn{background:var(--warn-bg);border-color:#f3d299;color:var(--warn)}
+.diag-reason.err{background:var(--err-bg);border-color:#f0c2be;color:var(--err)}
+.diag-action{font-size:11.5px;color:var(--fg-muted)}
+details.raw-fold{border:1px solid var(--border);border-radius:var(--r);background:var(--surface-alt)}
+details.raw-fold summary{padding:8px 12px;cursor:pointer;font-size:12px;font-weight:600;color:var(--fg-sec);display:flex;align-items:center;justify-content:space-between;list-style:none;user-select:none}
+details.raw-fold summary::-webkit-details-marker{display:none}
+details.raw-fold summary:hover{background:var(--surface);color:var(--fg)}
+details.raw-fold[open] summary{border-bottom:1px solid var(--border)}
+.raw-fold-body{padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+
+table.diff-tbl{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}
+table.diff-tbl th{background:var(--surface-alt);color:var(--fg-muted);font-weight:600;font-size:11.5px;padding:5px 8px;border:1px solid var(--border-grid);text-align:left;white-space:nowrap}
+table.diff-tbl td{padding:6px 8px;border:1px solid var(--border-grid);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+table.diff-tbl td.src-cell{font-weight:600;color:var(--fg-sec);width:96px;background:var(--surface-alt)}
+table.diff-tbl td.bad{background:var(--err-bg);color:var(--err);font-weight:600}
+
+.preview-kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px;margin-bottom:8px;font-size:11.5px}
+.preview-kv span{display:block;color:var(--fg-muted);font-size:11px}
+.preview-kv strong{display:block;color:var(--fg);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+pre.xml-mini{margin:0;padding:8px 10px;background:#151d28;color:#d2e4e0;border-radius:var(--r);font:11.5px/1.5 var(--font-mono);overflow:auto;white-space:pre}
+.xml-tag{color:#7dd3fc}
+.xml-attr{color:#fcd34d}
+.xml-hdr{color:#6ee7b7;font-weight:600}
+
+/* 5. Slim 42px Action Footer */
+.footbar{height:42px;flex:none;background:var(--surface);border-top:1px solid var(--border);padding:0 12px;display:flex;align-items:center;justify-content:space-between;gap:14px}
+.foot-totals{display:flex;align-items:center;gap:14px;font-size:12px;color:var(--fg-sec)}
+.foot-totals strong{font-family:var(--font-mono);font-size:13px;font-weight:700;color:var(--fg)}
+.foot-totals .diff-ok{color:var(--ok)}
+.foot-totals .diff-err{color:var(--err)}
+.foot-sep{width:1px;height:16px;background:var(--border)}
+.foot-actions{display:flex;align-items:center;gap:8px}
+.btn{height:28px;padding:0 12px;border-radius:var(--r);border:1px solid var(--border-strong);background:var(--bg);color:var(--fg);font-size:12px;font-weight:550}
+.btn:hover:not(:disabled){background:#edf1f5}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.btn-primary:hover:not(:disabled){background:var(--accent-hover);border-color:var(--accent-hover)}
+.btn-danger{color:var(--err);border-color:#e5a9a4;background:var(--err-bg)}
+.btn-danger:hover:not(:disabled){border-color:var(--err)}
+.btn-ok{background:var(--ok);border-color:var(--ok);color:#ffffff;font-weight:600}
+.btn-ghost{border-color:transparent;background:transparent;color:var(--fg-sec)}
+.btn-ghost:hover:not(:disabled){background:#e6ebf1;color:var(--fg)}
+
+/* Secondary Full-Screen List Pages */
+.list-view{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.empty-cell{padding:28px 12px!important;text-align:center;color:var(--fg-muted)}
+
+/* Native <dialog> Modals & Drawer */
+dialog{border:0;padding:0;border-radius:4px;background:var(--bg);color:var(--fg);width:min(94%,680px);max-height:88dvh;box-shadow:0 16px 40px rgb(0 0 0 / 0.22)}
+dialog.wide{width:min(95%,960px)}
+dialog.drawer{margin:0 0 0 auto;height:100dvh;max-height:100dvh;width:min(95%,560px);border-radius:0}
+dialog[open]{display:flex;flex-direction:column}
+dialog:modal{overscroll-behavior:contain}
+dialog::backdrop{background:rgb(15 23 42 / 0.45);overflow:hidden;overscroll-behavior:contain}
+.dlg-head{padding:12px 16px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none}
+.dlg-head h2{margin:0;font-size:13.5px;font-weight:650}
+.dlg-body{padding:16px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:14px}
+.dlg-foot{padding:10px 16px;background:var(--surface);border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px;flex:none}
+.field-group{display:grid;gap:5px;font-size:12px;font-weight:600;color:var(--fg-sec)}
+.field-input{width:100%;padding:7px 9px;border:1px solid var(--border-strong);border-radius:var(--r);background:var(--bg);font-weight:400;color:var(--fg)}
+textarea.field-input{min-height:68px;resize:vertical}
+.banner{padding:9px 12px;border-radius:var(--r);font-size:12px;display:flex;align-items:center;gap:8px}
+.banner-warn{background:var(--warn-bg);color:var(--warn)}
+.banner-err{background:var(--err-bg);color:var(--err)}
+.kv-box{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 14px;padding:12px;background:var(--surface);border-radius:var(--r)}
+.kv-box small{display:block;color:var(--fg-muted);font-size:11px;margin-bottom:2px}
+.kv-box strong{font-size:12.5px}
+
+#toast{position:fixed;bottom:52px;right:14px;z-index:30;background:var(--chrome);color:#ffffff;padding:9px 14px;border-radius:var(--r);font-size:12px;box-shadow:0 8px 20px rgb(0 0 0 / 0.24);display:flex;align-items:center;gap:12px}
+#toast button{color:#7cc4ff;font-weight:600;text-underline-offset:2px}
+#toast button:hover{text-decoration:underline}
+
+@media(max-width:980px){
+  html,body{overflow:auto;height:auto}
+  .app{height:auto;overflow:visible}
+  .split-grids{grid-template-columns:1fr;overflow:visible}
+  .grid-pane:first-child{border-right:none;border-bottom:1px solid var(--border)}
+  .grid-scroll{max-height:360px}
+  .dock{height:auto;grid-template-columns:1fr}
+  .dock-panel:first-child{border-right:none;border-bottom:1px solid var(--border)}
+  .footbar{position:sticky;bottom:0;height:auto;padding:8px 12px;flex-wrap:wrap}
+  .ribbon-hint,.appbar-meta.optional{display:none}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:0.01ms!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- 1. Slim Dark Institutional App Bar -->
+  <header class="appbar">
+    <div class="app-brand">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="color:#4da3ff"><path d="M4 7h16M4 12h10M4 17h16"/></svg>
+      <span>Settlement Match</span>
+      <span class="app-brand-tag">POST-TRADE</span>
+    </div>
+    <nav class="nav" id="nav" aria-label="Primary navigation"></nav>
+    <div class="appbar-right">
+      <span class="appbar-meta optional">Value Date <strong class="mono">2026-12-24</strong></span>
+      <i class="appbar-sep optional"></i>
+      <span class="appbar-meta">HVPS 17:00 Cut-off <strong class="mono cutoff-val" id="clock">00:58:42</strong></span>
+      <i class="appbar-sep"></i>
+      <span class="appbar-meta optional">Operator <strong>ops.maker</strong></span>
+      <button type="button" class="appbar-btn" data-action="reset" title="Reset simulated settlement dataset">Reset</button>
+    </div>
+  </header>
+
+  <!-- 2. Compact 34px Status Ribbon -->
+  <section class="ribbon" id="ribbon" aria-label="Status summary and quick filters"></section>
+
+  <!-- 3. Main Edge-to-Edge Content Area -->
+  <main class="main" id="main"></main>
+
+  <!-- 4. Slim Action Footer (Workbench Only) -->
+  <footer class="footbar" id="footbar"></footer>
+</div>
+
+<dialog id="dialog" closedby="any" aria-labelledby="dialog-title"></dialog>
+<div id="toast" role="status" hidden></div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = v => String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const fmt = v => v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtM = v => 'CNY ' + (v / 1e6).toFixed(v % 1e6 === 0 ? 0 : 1) + 'M';
+const sum = list => list.reduce((acc,r) => acc + r.amount, 0);
+
+const DAY = '2026-12-24';
+const PAGES = ['Matching Desk','Match History','Messages','Approval Queue','Exceptions','Audit Trail'];
+const TYPES = {
+  DVP: ['DVP','sese.023','hvps.141'],
+  RCV: ['Receive','camt.057','hvps.112'],
+  PAY: ['Pay','pacs.009','saps.604']
+};
+const BANKS = {CCB:'CCB',ABC:'ABC',ICBC:'ICBC',BOC:'BOC',CMB:'CMB',CITIC:'CITIC',BOCOM:'BOCOM'};
+const BANK_CODES = {CCB:'901100000001',ABC:'902100000002',ICBC:'903100000003',BOC:'904100000004',CMB:'905100000005',CITIC:'906100000006',BOCOM:'907100000007'};
+const STATUS_LABEL = {open:'Open',amb:'Ambiguous',sent:'Dispatched',pending:'Pending Approval',done:'Settled',cancel:'Cancelled'};
+const STATUS_ORDER = {amb:0,open:1,pending:2,sent:3,done:4,cancel:5};
+
+function rec(id,time,kind,bank,amtM,ref='',status='open',date=DAY,rmt=''){
+  return {id,time,kind,bank,bankCode:BANK_CODES[bank]||'',amount:amtM*1e6,ref,rmt,status,date,ccy:'CNY',internal:/^(SEC|CASH)-/.test(id)};
+}
+
+function seed(){
+  const left = [
+    rec('SEC-REPO-8821','14:35:19','DVP','CCB',20,'BOND-240011','amb',DAY,'7D Repo DVP CCDC #240011'),
+    rec('SEC-REPO-8810','14:19:46','DVP','BOC',8,'BOND-240024','amb',DAY,'O/N Repo DVP CCDC #240024'),
+    rec('SEC-BND-7620','15:49:02','DVP','ICBC',32,'BOND-240031','amb',DAY,'Cash Bond Buy #240031'),
+    rec('CASH-RCV-0571','14:12:08','RCV','ICBC',50,'','open',DAY,'MM Placement Maturity ICBC'),
+    rec('CASH-RCV-0588','15:02:11','RCV','ABC',5,'','open',DAY,'MM Funding Tranche A'),
+    rec('CASH-RCV-0592','15:05:18','RCV','ABC',7,'','open',DAY,'MM Funding Tranche B'),
+    rec('CASH-RCV-0595','15:23:33','RCV','CMB',18,'','open',DAY,'Interbank Cash Receipt'),
+    rec('CASH-RCV-0597','15:27:33','RCV','BOCOM',9,'','open',DAY,'Interbank Cash Receipt'),
+    rec('CASH-RCV-0603','15:41:22','RCV','CITIC',16,'','open',DAY,'MM Return Principal'),
+    rec('CASH-RCV-0607','15:42:58','RCV','CCB',15,'','open',DAY,'MM Return Principal'),
+    rec('CASH-SPLIT-301','15:46:11','RCV','ABC',30,'','open',DAY,'Split Expected 20M + 10M'),
+    rec('CASH-RCV-0610','15:47:13','RCV','BOC',40,'','open',DAY,'Expected T0 Credit (Watch T-1)'),
+    rec('SEC-BND-7602','15:29:36','DVP','CMB',12,'BOND-240025','pending',DAY,'SHCH Contingency DVP'),
+    rec('CASH-MM-4410','15:40:02','PAY','BOC',10,'A9F21088','sent',DAY,'O/N MM Borrowing Repayment 1.85%'),
+    rec('CASH-MM-4419','15:50:50','PAY','CITIC',14,'B8F11571','sent',DAY,'7D MM Funding Outbound 1.92%'),
+    rec('CASH-MM-4421','15:57:02','PAY','ICBC',25,'G3S37788','sent',DAY,'Intraday Liquidity Outbound')
+  ];
+  const right = [
+    rec('DVP0021','14:35:21','DVP','CCB',20,'BOND-240011','open',DAY,'CCDC DVP Ref BOND-240011'),
+    rec('DVP0022','14:35:25','DVP','CCB',20,'BOND-240018','open',DAY,'CCDC DVP Ref BOND-240018'),
+    rec('CNAPS9101','15:48:05','RCV','ABC',20,'','open',DAY,'ABC Credit Part 1/2'),
+    rec('CNAPS9102','15:48:33','RCV','ABC',10,'','open',DAY,'ABC Credit Part 2/2'),
+    rec('CNAPS8801','14:28:40','RCV','ICBC',50,'','open',DAY,'ICBC Treasury Transfer'),
+    rec('CNAPS9103','15:06:33','RCV','ABC',8,'','open',DAY,'ABC Funding Batch 1'),
+    rec('CNAPS9104','15:08:33','RCV','ABC',4,'','open',DAY,'ABC Funding Batch 2'),
+    rec('DVP0028','14:20:04','DVP','BOC',8,'BOND-240024','open',DAY,'CCDC DVP Ref BOND-240024'),
+    rec('DVP0029','14:20:06','DVP','BOC',8,'BOND-240021','open',DAY,'CCDC DVP Ref BOND-240021'),
+    rec('SAPS4409','15:51:12','PAY','CITIC',14,'B8F11571','open',DAY,'PBOC SAPS Clearing ACSC'),
+    rec('CNAPS8810','15:48:05','RCV','CMB',18,'','open',DAY,'CMB Interbank Credit'),
+    rec('CNAPS8811','15:49:22','RCV','BOCOM',9,'','open',DAY,'BOCOM Interbank Credit'),
+    rec('DVP0031','15:49:14','DVP','ICBC',32,'BOND-240031','open',DAY,'CCDC DVP Ref BOND-240031'),
+    rec('DVP0032','15:49:15','DVP','ICBC',32,'BOND-240011','open',DAY,'CCDC DVP Ref BOND-240011'),
+    rec('CNAPS8812','15:55:11','RCV','CITIC',16,'','open',DAY,'CITIC Principal Return'),
+    rec('CNAPS8813','15:56:03','RCV','CCB',15,'','open',DAY,'CCB Principal Return'),
+    rec('CNAPS8814','15:57:03','RCV','BOC',40,'','open','2026-12-23','Late Value Date T-1 Credit')
+  ];
+  const history = [
+    ['M-1021','SEC-BND-7710','DVP0009','DVP','CCB',30,'13:45:10','BOND-240022'],
+    ['M-1020','CASH-MM-4302','SAPS4401','PAY','BOC',15,'14:02:18','F1092231'],
+    ['M-1019','CASH-RCV-3911','CNAPS7704','RCV','ICBC',80,'15:10:44',''],
+    ['M-1018','SEC-REPO-7650','DVP0003','DVP','CMB',45,'11:20:09','BOND-240016']
+  ].map(([id,intl,ext,kind,bank,amt,time,ref])=>{
+    const a=rec(intl,time,kind,bank,amt,ref,'done');
+    const b=rec(ext,time,kind,bank,amt,ref,'done');
+    left.push(a); right.push(b);
+    const manual = id === 'M-1019';
+    return {id,a:[a],b:[b],time,mode:manual?'Manual Match':'Auto Match',maker:manual?'ops.maker':'SYSTEM',checker:manual?'ops.checker':'SYSTEM',failed:manual};
+  });
+  const pending = [{
+    id:'MC-201',a:[left[12]],b:[],before:['open'],time:'15:30:12',
+    mode:'Force Settle',maker:'ops.maker',reason:'Verified offline contingency settlement receipt from CSD',proof:'SHCH-20261224-08'
+  }];
+  const auditLog = [
+    {id:'AUD-1012',time:'15:57:02',cat:'OUTBOX',event:'OUTBOX_DISPATCHED',actor:'SYSTEM',targets:['CASH-MM-4421'],transition:'OUTBOX_PENDING -> DISPATCHED',detail:'Dispatched hvps.112 to CNAPS with immutable cnaps_mesg_id=20261224G3S37788'},
+    {id:'AUD-1011',time:'15:49:15',cat:'MATCH',event:'AMBIGUOUS_FLAGGED',actor:'SYSTEM',targets:['SEC-BND-7620','DVP0031','DVP0032'],transition:'OPEN -> AMBIGUOUS',detail:'2 same-amount hvps.141 candidates detected; auto-match suspended for manual disambiguation'},
+    {id:'AUD-1010',time:'15:40:03',cat:'OUTBOX',event:'OUTBOX_DISPATCHED',actor:'SYSTEM',targets:['CASH-MM-4410'],transition:'OUTBOX_PENDING -> DISPATCHED',detail:'Dispatched hvps.112 to CNAPS with immutable cnaps_mesg_id=20261224A9F21088 (local cancel blocked)'},
+    {id:'AUD-1009',time:'15:30:12',cat:'MAKER',event:'MAKER_SUBMIT',actor:'ops.maker',targets:['SEC-BND-7602','MC-201'],transition:'OPEN -> PENDING',detail:'Submitted Force Settle MC-201 · Proof SHCH-20261224-08 · Verified offline contingency settlement receipt from CSD'},
+    {id:'AUD-1008',time:'15:11:44',cat:'OUTBOX',event:'FEEDBACK_FAILED',actor:'SYSTEM',targets:['M-1019','CASH-RCV-3911'],transition:'PENDING -> FAILED',detail:'Downstream camt.059 (RCVD) exceeded 10 Outbox retries; awaiting manual replay with original MsgId'},
+    {id:'AUD-1007',time:'15:10:44',cat:'CHECKER',event:'CHECKER_APPROVE',actor:'ops.checker',targets:['M-1019','CASH-RCV-3911','CNAPS7704'],transition:'PENDING -> SETTLED',detail:'Approved Manual Match 1:1 (CNY 80,000,000.00) with FOR UPDATE row lock'},
+    {id:'AUD-1006',time:'14:35:25',cat:'MATCH',event:'AMBIGUOUS_FLAGGED',actor:'SYSTEM',targets:['SEC-REPO-8821','DVP0021','DVP0022'],transition:'OPEN -> AMBIGUOUS',detail:'2 same-amount CCB DVP candidates (BOND-240011 vs BOND-240018); held for ops review'},
+    {id:'AUD-1005',time:'14:20:06',cat:'MATCH',event:'AMBIGUOUS_FLAGGED',actor:'SYSTEM',targets:['SEC-REPO-8810','DVP0028','DVP0029'],transition:'OPEN -> AMBIGUOUS',detail:'2 same-amount BOC DVP candidates (BOND-240024 vs BOND-240021); held for ops review'},
+    {id:'AUD-1004',time:'14:02:18',cat:'MATCH',event:'AUTO_MATCHED',actor:'SYSTEM',targets:['M-1020','CASH-MM-4302','SAPS4401'],transition:'DISPATCHED -> SETTLED',detail:'Matched saps.604 (ACSC) via cnaps_mesg_id=F1092231; pacs.002 (ACSC) sent'},
+    {id:'AUD-1003',time:'13:45:10',cat:'MATCH',event:'AUTO_MATCHED',actor:'SYSTEM',targets:['M-1021','SEC-BND-7710','DVP0009'],transition:'OPEN -> SETTLED',detail:'Auto-matched sese.023 <-> hvps.141 (BOND-240022) under pg_advisory_xact_lock; sese.025 sent'},
+    {id:'AUD-1002',time:'11:20:09',cat:'MATCH',event:'AUTO_MATCHED',actor:'SYSTEM',targets:['M-1018','SEC-REPO-7650','DVP0003'],transition:'OPEN -> SETTLED',detail:'Auto-matched sese.023 <-> hvps.141 (BOND-240016); sese.025 sent to General Ledger'},
+    {id:'AUD-1001',time:'09:00:05',cat:'INGEST',event:'DESK_OPEN',actor:'SYSTEM',targets:['HVPS-20261224'],transition:'—',detail:'Settlement day 2026-12-24 initialized; Outbox relay & advisory lock guards active'}
+  ];
+  return {left,right,history,pending,auditLog};
+}
+
+let data = seed();
+let page = 0, serial = 202, matchSeq = 1022, auditSeq = 1013;
+let selA = [data.left[0]], selB = [data.right[0]];
+let focusedRow = data.left[0], focusedPane = 'a', dockTab = 'diag';
+let statusFilter = '', kindFilter = '', auditCat = '', qLeft = '', qRight = '', qList = '', rankMode = true;
+let activeReqId = '', activeOp = '';
+
+function ageMinutes(timeStr){
+  const [h,m] = timeStr.split(':').map(Number);
+  const nowMin = Math.floor((17*3600 - curSec()) / 60);
+  return Math.max(1, nowMin - (h*60 + m));
+}
+function fmtAge(timeStr){
+  const mins = ageMinutes(timeStr);
+  return mins >= 60 ? `${Math.floor(mins/60)}h ${mins%60}m` : `${mins}m`;
+}
+function diagnoseRow(row){
+  if(!row) return null;
+  if(row.status === 'amb'){
+    const peers = data.right.filter(x => active(x) && x.kind === row.kind && x.bank === row.bank && x.amount === row.amount);
+    return {
+      tone:'warn', badge:'AMBIGUOUS · Auto-Match Suspended',
+      reason:`Matched ${peers.length} same-amount ${BANKS[row.bank]} ${msgCode(peers[0]||row)} candidates (${peers.map(p=>`${p.id} [${p.ref||'no ref'}]`).join(' vs ')}) on ${row.date}. Auto-match refused blind selection to prevent misallocation.`,
+      action:`Verify Bond Code (${row.ref||'—'}) and Remittance Info, select the exact candidate on the right grid, then submit for Maker-Checker approval.`
+    };
+  }
+  if(row.status === 'sent'){
+    const hasReceipt = data.right.some(x => active(x) && x.kind === 'PAY' && x.ref === row.ref);
+    return {
+      tone: hasReceipt ? '' : 'warn',
+      badge: hasReceipt ? 'RECEIPT ARRIVED · Ready to Match' : 'DISPATCHED · Awaiting PBOC SAPS Receipt',
+      reason: hasReceipt
+        ? `Outbound hvps.112 (cnaps_mesg_id=${row.ref}) has a matching saps.604 receipt in the right grid.`
+        : `Dispatched to CNAPS via Outbox with immutable cnaps_mesg_id=${row.ref}. No saps.604 clearing receipt received yet (Age: ${fmtAge(row.time)}).`,
+      action: hasReceipt
+        ? `Select the matching saps.604 receipt to confirm settlement.`
+        : `Local cancellation is blocked because funds may already be debited at PBOC. Monitor before 17:00 HVPS cut-off or verify with CNAPS gateway.`
+    };
+  }
+  if(row.status === 'pending'){
+    return {
+      tone:'', badge:'LOCKED · Pending Maker-Checker Approval',
+      reason:`Instruction is locked under an open approval request to prevent race conditions with incoming Kafka messages.`,
+      action:`Open the Approval Queue (or click the locked row) to review as ops.checker.`
+    };
+  }
+  if(row.internal && row.kind === 'RCV'){
+    const exact = data.right.filter(x => active(x) && x.kind==='RCV' && x.bank===row.bank && x.amount===row.amount && x.date===row.date);
+    const crossDate = data.right.filter(x => active(x) && x.kind==='RCV' && x.bank===row.bank && x.amount===row.amount && x.date!==row.date);
+    const splits = data.right.filter(x => active(x) && x.kind==='RCV' && x.bank===row.bank && x.amount < row.amount && x.date===row.date);
+    if(crossDate.length) return {
+      tone:'err', badge:'VALUE DATE MISMATCH',
+      reason:`Found same-amount ${BANKS[row.bank]} incoming credit ${crossDate[0].id} (${fmt(crossDate[0].amount)} CNY), but CNAPS value date is ${crossDate[0].date} vs internal ${row.date}.`,
+      action:`Confirm with counterparty/ops whether cross-value-date settlement applies before overriding.`
+    };
+    if(!exact.length && splits.length >= 2) return {
+      tone:'warn', badge:'SPLIT PAYMENT CANDIDATES DETECTED',
+      reason:`No single ${fmt(row.amount)} CNY credit received from ${BANKS[row.bank]}. Found ${splits.length} partial credits (${splits.map(s=>`${s.id} ${fmtM(s.amount)}`).join(' + ')}).`,
+      action:`Multi-select the split CNAPS rows on the right grid to verify zero amount diff and submit a 1:N manual match.`
+    };
+    return {
+      tone:'', badge: exact.length ? 'CANDIDATE AVAILABLE' : 'OPEN · Awaiting Counterparty Credit',
+      reason: exact.length
+        ? `Matching ${BANKS[row.bank]} incoming credit ${exact[0].id} is available on the right grid (Remittance: "${row.rmt || '—'}").`
+        : `Pre-advice camt.057 is open (${fmtAge(row.time)}). No matching hvps.112 credit from ${BANKS[row.bank]} yet.`,
+      action: exact.length ? `Verify counterparty and remittance info, then submit match.` : `Safe to cancel locally if counterparty withdraws instruction before settlement.`
+    };
+  }
+  if(!row.internal && row.date !== DAY){
+    return {
+      tone:'err', badge:'CROSS-VALUE-DATE EXTERNAL CREDIT',
+      reason:`CNAPS message ${row.id} carries value date ${row.date}, differing from current settlement date ${DAY}.`,
+      action:`Investigate back-valued credit before matching against T0 pre-advice.`
+    };
+  }
+  return {
+    tone:'', badge:`${srcLabel(row)} · ${STATUS_LABEL[row.status]}`,
+    reason:`Received at ${row.time} (${fmtAge(row.time)} ago) · Counterparty ${BANKS[row.bank]} (${row.bankCode}) · Remittance: "${row.rmt || '—'}".`,
+    action:`Open Full Detail to inspect complete structured fields, Audit Trail, or collapsed raw XML.`
+  };
+}
+
+function recordAudit(cat, event, actor, targets, transition, detail){
+  data.auditLog.unshift({
+    id: 'AUD-' + (auditSeq++),
+    time: nowStr(),
+    cat, event, actor, targets, transition, detail
+  });
+}
+
+function rowAudits(ids){
+  const set = new Set(ids);
+  return data.auditLog.filter(ev => ev.targets.some(t => set.has(t)));
+}
+
+function evCls(ev){
+  if(ev.includes('FAIL') || ev.includes('REJECT') || ev.includes('CANCEL')) return 'err';
+  if(ev.includes('AMBIG') || ev.includes('SUBMIT')) return 'warn';
+  if(ev.includes('APPROVE') || ev.includes('MATCHED') || ev.includes('REPLAY') || ev.includes('SENT')) return 'ok';
+  return '';
+}
+
+function renderAuditMiniTable(events){
+  if(!events.length) return `<div class="muted" style="padding:6px 0">No audit events recorded yet for this item.</div>`;
+  return `<table class="audit-mini"><tbody>${events.map(ev=>`<tr>
+    <td class="mono muted" style="width:62px">${ev.time}</td>
+    <td style="width:130px"><span class="ev-code ${evCls(ev.event)}">${ev.event}</span></td>
+    <td class="mono muted" style="width:76px">${ev.actor}</td>
+    <td>${esc(ev.detail)}</td>
+  </tr>`).join('')}</tbody></table>`;
+}
+
+const active = r => !['done','cancel'].includes(r.status);
+const fullId = r => r.internal ? r.id : r.date.replaceAll('-','') + r.id;
+const srcLabel = r => !r.internal ? 'CNAPS' : (r.id.startsWith('SEC-') ? 'SecCore' : 'CashCore');
+const msgCode = r => TYPES[r.kind][r.internal ? 1 : 2];
+const allRows = () => [...data.left, ...data.right];
+const matchText = (r,q) => !q || [fullId(r),srcLabel(r),r.bank,TYPES[r.kind][0],msgCode(r),r.ref,r.amount,fmt(r.amount).replaceAll(',',''),r.time].join(' ').toLowerCase().includes(q.trim().replaceAll(',','').toLowerCase());
+const issues = () => [...data.left.filter(r => r.status === 'amb'), ...data.history.filter(r => r.failed)];
+
+const RULES = [['amount','Amount (CNY)'],['ccy','CCY'],['date','Value Date'],['kind','Direction'],['bank','Counterparty'],['ref','Reference']];
+
+function fieldVal(rows,key){
+  if(!rows.length) return '—';
+  if(key === 'amount') return fmt(sum(rows));
+  const vals = rows.map(r => key === 'bank' ? BANKS[r.bank] : key === 'kind' ? TYPES[r.kind][0] : (r[key] || '—'));
+  return [...new Set(vals)].join(' / ');
+}
+
+function validate(intl,ext){
+  const rows = [...intl, ...ext];
+  const ready = !!(intl.length && ext.length);
+  const checks = RULES.map(([key,label])=>{
+    if(key==='ref' && rows.length && rows.every(r=>r.kind==='DVP')) label='Bond Code';
+    if(key==='ref' && rows.length && rows.every(r=>r.kind==='PAY')) label='Orig MsgId';
+    const skip = key==='ref' && rows.every(r=>r.kind==='RCV');
+    let ok = rows.every(r => r[key] && r[key] === rows[0][key]);
+    if(key==='amount') ok = sum(intl) === sum(ext);
+    if(key==='ref' && rows.some(r=>r.kind==='PAY')) ok = ok && intl.length===1 && ext.length===1;
+    return {key,label,skip,ok:ready && (skip || ok)};
+  });
+  return {ready,checks,errors:checks.filter(c=>!c.ok),valid:ready && checks.every(c=>c.ok)};
+}
+
+function fit(row){
+  if(row.status === 'pending') return [9,'Pending Approval','st-muted'];
+  if(!selA.length) return [5,'—','st-muted'];
+  const v = validate(selA,[row]);
+  if(v.valid) return [0,'Exact Match','st-ok'];
+  const nonAmt = v.errors.find(c => c.key !== 'amount');
+  if(!nonAmt){
+    if(row.amount < sum(selA) && row.kind === 'RCV') return [1,'Split Candidate','st-info'];
+    return [3,'Amount Diff','st-muted'];
+  }
+  if(nonAmt.key === 'ref') return [2, row.kind==='DVP' ? 'Bond Mismatch' : 'MsgId Mismatch', 'st-warn'];
+  const map = {kind:'Dir Mismatch',bank:'Cpty Mismatch',date:'Date Mismatch',ccy:'CCY Mismatch'};
+  return [4, map[nonAmt.key] || 'Mismatch', 'st-muted'];
+}
+
+function buildRaw(row){
+  const hdr = row.internal ? '' : `{H:02${(row.bankCode||row.bank).padEnd(14,' ')}HVPSHVPS          HVPS${row.date.replaceAll('-','')}${row.time.replaceAll(':','')}${msgCode(row).padEnd(20,' ')}${fullId(row).padEnd(20,' ')}}\n`;
+  return `${hdr}<Document type="${msgCode(row)}">\n  <MsgId>${fullId(row)}</MsgId>\n  <SttlmDt>${row.date}</SttlmDt>\n  <IntrBkSttlmAmt Ccy="${row.ccy}">${row.amount.toFixed(2)}</IntrBkSttlmAmt>\n  <Cpty BankCode="${row.bankCode}">${row.bank}</Cpty>${row.ref ? `\n  <Ref>${row.ref}</Ref>` : ''}${row.rmt ? `\n  <RmtInf><Ustrd>${row.rmt}</Ustrd></RmtInf>` : ''}\n</Document>`;
+}
+
+function highlightXml(raw){
+  return esc(raw)
+    .replace(/^(\{H:[^\n]+\})/m,'<span class="xml-hdr">$1</span>')
+    .replace(/(&lt;\/?[A-Za-z0-9:_-]+)/g,'<span class="xml-tag">$1</span>')
+    .replace(/\b([A-Za-z0-9:_-]+)=(&quot;[^&]*&quot;)/g,'<span class="xml-attr">$1</span>=$2');
+}
+
+function statusCell(r){
+  if(r.status === 'amb') return `<span class="st st-warn">Ambiguous</span>`;
+  if(r.status === 'pending') return `<span class="st st-muted">Pending (Locked)</span>`;
+  return `<span class="st st-silent">${STATUS_LABEL[r.status]}</span>`;
+}
+
+function getLeftRows(){
+  return data.left
+    .filter(r => active(r) && (!statusFilter || r.status === statusFilter) && (!kindFilter || r.kind === kindFilter) && matchText(r,qLeft))
+    .sort((x,y) => (STATUS_ORDER[x.status] - STATUS_ORDER[y.status]) || x.time.localeCompare(y.time));
+}
+function getRightRows(){
+  const list = data.right.filter(r => active(r) && matchText(r,qRight));
+  return rankMode ? list.sort((x,y) => fit(x)[0] - fit(y)[0]) : list.sort((x,y) => (y.date+y.time).localeCompare(x.date+x.time));
+}
+
+// Cut-off clock
+let remainSec = 58 * 60 + 42, t0 = Date.now();
+const pad = n => String(n).padStart(2,'0');
+const curSec = () => Math.max(0, remainSec - Math.floor((Date.now() - t0)/1000));
+const fmtClock = s => [Math.floor(s/3600), Math.floor(s/60)%60, s%60].map(pad).join(':');
+const nowStr = () => fmtClock(17*3600 - curSec());
+setInterval(()=>{ $('clock').textContent = fmtClock(curSec()); }, 1000);
+
+function renderNav(){
+  const errCnt = issues().length;
+  $('nav').innerHTML = PAGES.map((name,i)=>{
+    let cnt = '';
+    if(i === 3) cnt = `<span class="nav-cnt">${data.pending.length}</span>`;
+    if(i === 4 && errCnt) cnt = `<span class="nav-cnt alert">${errCnt}</span>`;
+    if(i === 5) cnt = `<span class="nav-cnt">${data.auditLog.length}</span>`;
+    return `<button type="button" data-page="${i}" class="${i===page?'active':''}" ${i===page?'aria-current="page"':''}>${name}${cnt}</button>`;
+  }).join('');
+}
+
+function renderRibbon(){
+  const openR = data.left.filter(r => r.status === 'open');
+  const ambR = data.left.filter(r => r.status === 'amb');
+  const sentR = data.left.filter(r => r.status === 'sent');
+  const failR = data.history.filter(r => r.failed);
+  const allActive = data.left.filter(active);
+
+  if(page !== 0){
+    $('ribbon').innerHTML = `<div class="ribbon-group"><span class="muted">View: <strong>${PAGES[page]}</strong></span></div>
+      <div class="ribbon-hint">High-Density Post-Trade Clearing Desk · Compact Grid Layout</div>`;
+    return;
+  }
+
+  $('ribbon').innerHTML = `<div class="ribbon-group">
+    <button type="button" class="stat-tab ${statusFilter===''?'active':''}" data-sf=""><span>All Unsettled</span><span class="v">${allActive.length}</span><span class="amt">${fmtM(sum(allActive))}</span></button>
+    <button type="button" class="stat-tab ${statusFilter==='open'?'active':''}" data-sf="open"><span>Open</span><span class="v">${openR.length}</span><span class="amt">${fmtM(sum(openR))}</span></button>
+    <button type="button" class="stat-tab ${statusFilter==='amb'?'active':''}" data-sf="amb">${ambR.length?'<span class="sig-dot sig-warn"></span>':''}<span>Ambiguous</span><span class="v">${ambR.length}</span><span class="amt">${fmtM(sum(ambR))}</span></button>
+    <button type="button" class="stat-tab ${statusFilter==='sent'?'active':''}" data-sf="sent"><span>Dispatched</span><span class="v">${sentR.length}</span><span class="amt">${fmtM(sum(sentR))}</span></button>
+    <button type="button" class="stat-tab" data-page="3"><span>Pending Approval</span><span class="v">${data.pending.length}</span></button>
+    ${failR.length ? `<button type="button" class="stat-tab" data-page="4"><span class="sig-dot sig-err"></span><span>Failed Feedback</span><span class="v" style="color:var(--err)">${failR.length}</span></button>` : ''}
+  </div>
+  <div class="ribbon-hint mono">Exception-First · Up/Down: Step · Space: Toggle · Enter: Detail</div>`;
+}
+
+function renderWorkbench(){
+  const leftRows = getLeftRows();
+  const rightRows = getRightRows();
+  const v = validate(selA, selB);
+  const preview = focusedRow || selA[0] || leftRows[0];
+
+  $('main').innerHTML = `
+  <div class="split-grids">
+    <!-- Left Grid: Internal Settlement Instructions -->
+    <section class="grid-pane" aria-label="Internal settlement instructions">
+      <div class="grid-toolbar">
+        <div class="grid-title"><span>Internal Instructions (SecCore / CashCore)</span><span class="grid-count">${leftRows.length} rows</span></div>
+        <div class="grid-tools">
+          <select id="kind-filter" class="ctrl" aria-label="Filter by direction">
+            <option value="">All Directions</option>
+            <option value="DVP" ${kindFilter==='DVP'?'selected':''}>DVP</option>
+            <option value="RCV" ${kindFilter==='RCV'?'selected':''}>Receive</option>
+            <option value="PAY" ${kindFilter==='PAY'?'selected':''}>Pay</option>
+          </select>
+          <span class="search-wrap">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input id="q-left" type="search" class="ctrl search-in" placeholder="Filter ID, amount, ref..." value="${esc(qLeft)}" aria-label="Filter internal instructions">
+          </span>
+        </div>
+      </div>
+      <div class="grid-scroll">
+        <table class="ag">
+          <thead><tr>
+            <th class="chk-col"></th><th>Instruction ID</th><th>Type / Dir</th><th>Counterparty</th><th>Ref / Remittance</th><th>Age</th><th class="num">Amount (CNY)</th><th>Status</th>
+          </tr></thead>
+          <tbody>
+            ${leftRows.map(r=>{
+              const picked = selA.includes(r), locked = r.status==='pending', isCur = focusedRow===r;
+              const mins = ageMinutes(r.time);
+              return `<tr data-pick="${r.id}" data-pane="a" class="${picked?'picked':''} ${locked?'locked':''} ${r.status==='amb'?'row-warn':''} ${isCur?'cursor':''}">
+                <td class="chk-col">${locked?'<svg class="ico" viewBox="0 0 24 24" aria-label="Locked"><rect x="5" y="11" width="14" height="10" rx="1"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>':`<input type="checkbox" ${picked?'checked':''} aria-label="Select ${r.id}">`}</td>
+                <td><button type="button" class="id-link" data-detail="${r.id}">${r.id}</button></td>
+                <td><span>${TYPES[r.kind][0]}</span> <span class="mono muted">${msgCode(r)}</span></td>
+                <td title="${r.bankCode}">${BANKS[r.bank]}</td>
+                <td class="mono muted" title="${esc(r.rmt||r.ref||'')}">${esc(r.ref || r.rmt || '—')}</td>
+                <td class="mono ${mins>=90 && r.status!=='sent'?'st-warn':'muted'}" title="Received ${r.time}">${fmtAge(r.time)}</td>
+                <td class="num">${fmt(r.amount)}</td>
+                <td>${statusCell(r)}</td>
+              </tr>`;
+            }).join('') || `<tr><td colspan="8" class="empty-cell">No internal instructions match the current filter.</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Right Grid: External CNAPS Messages -->
+    <section class="grid-pane" aria-label="External CNAPS messages">
+      <div class="grid-toolbar">
+        <div class="grid-title"><span>External Messages (CNAPS)</span><span class="grid-count">${rightRows.length} rows</span></div>
+        <div class="grid-tools">
+          <div class="seg" role="group" aria-label="Sort order">
+            <button type="button" data-action="rank-smart" class="${rankMode?'on':''}">Smart Rank</button>
+            <button type="button" data-action="rank-time" class="${rankMode?'':'on'}">By Time</button>
+          </div>
+          <span class="search-wrap">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input id="q-right" type="search" class="ctrl search-in" placeholder="Filter CNAPS ID, ref..." value="${esc(qRight)}" aria-label="Filter external CNAPS messages">
+          </span>
+        </div>
+      </div>
+      <div class="grid-scroll">
+        <table class="ag">
+          <thead><tr>
+            <th class="chk-col"></th><th>CNAPS MsgId</th><th>Msg</th><th>Cpty</th><th>Reference</th><th>Value Date</th><th class="num">Amount (CNY)</th><th>Match Fit</th>
+          </tr></thead>
+          <tbody>
+            ${rightRows.map(r=>{
+              const picked = selB.includes(r), locked = r.status==='pending', isCur = focusedRow===r;
+              const [,lbl,cls] = fit(r);
+              return `<tr data-pick="${r.id}" data-pane="b" class="${picked?'picked':''} ${locked?'locked':''} ${isCur?'cursor':''}">
+                <td class="chk-col">${locked?'<svg class="ico" viewBox="0 0 24 24" aria-label="Locked"><rect x="5" y="11" width="14" height="10" rx="1"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>':`<input type="checkbox" ${picked?'checked':''} aria-label="Select ${r.id}">`}</td>
+                <td><button type="button" class="id-link" data-detail="${r.id}">${r.id}</button></td>
+                <td class="mono muted">${msgCode(r)}</td>
+                <td title="${r.bankCode}">${BANKS[r.bank]}</td>
+                <td class="mono muted" title="${esc(r.rmt||r.ref||'')}">${esc(r.ref || r.rmt || '—')}</td>
+                <td class="mono ${r.date!==DAY?'st-warn':'muted'}">${r.date}</td>
+                <td class="num">${fmt(r.amount)}</td>
+                <td><span class="st ${cls}">${lbl}</span></td>
+              </tr>`;
+            }).join('') || `<tr><td colspan="8" class="empty-cell">No CNAPS messages match the current filter.</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- Docked Bottom Inspector: Field Comparison + Live Payload Preview -->
+  <section class="dock" aria-label="Field comparison and live payload preview">
+    <div class="dock-panel">
+      <div class="dock-head">
+        <span>Field-Level Comparison ${v.ready ? `(${selA.length}:${selB.length})` : ''}</span>
+        <span class="${!v.ready?'muted':v.valid?'st-ok':'st-err'}">${!v.ready?'Select instructions on both sides to validate':v.valid?'All fields valid · Ready to submit':v.errors.length+' field mismatch(es)'}</span>
+      </div>
+      <div class="dock-body">
+        <table class="diff-tbl">
+          <thead><tr><th style="width:96px">Side</th>${v.checks.map(c=>`<th>${c.label}</th>`).join('')}</tr></thead>
+          <tbody>
+            <tr><td class="src-cell">Internal (${selA.length})</td>${v.checks.map(c=>`<td class="${c.key==='amount'?'mono':''} ${v.ready&&!c.ok?'bad':''}">${fieldVal(selA,c.key)}</td>`).join('')}</tr>
+            <tr><td class="src-cell">CNAPS (${selB.length})</td>${v.checks.map(c=>`<td class="${c.key==='amount'?'mono':''} ${v.ready&&!c.ok?'bad':''}">${fieldVal(selB,c.key)}</td>`).join('')}</tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="dock-panel">
+      <div class="dock-head">
+        <div class="dock-tabs" role="tablist" aria-label="Inspector view">
+          <button type="button" role="tab" aria-selected="${dockTab==='diag'}" class="dock-tab ${dockTab==='diag'?'on':''}" data-dock="diag">Why Unmatched · <span class="mono">${preview ? preview.id : '—'}</span></button>
+          <button type="button" role="tab" aria-selected="${dockTab==='audit'}" class="dock-tab ${dockTab==='audit'?'on':''}" data-dock="audit">Audit Trail (${preview ? rowAudits([preview.id]).length : 0})</button>
+        </div>
+        ${preview ? `<button type="button" class="ctrl-btn" data-detail="${preview.id}">Full Detail &amp; Raw XML</button>` : ''}
+      </div>
+      <div class="dock-body">
+        ${preview ? (dockTab === 'diag' ? (()=>{
+          const d = diagnoseRow(preview);
+          return `<div class="diag-box">
+            <div class="diag-head">
+              <span class="ev-code ${d.tone}">${d.badge}</span>
+              <span class="mono muted">Cpty ${BANKS[preview.bank]} (${preview.bankCode}) · Rcvd ${preview.time}</span>
+            </div>
+            <div class="diag-reason ${d.tone}">${esc(d.reason)}</div>
+            <div class="diag-action"><strong>Next action:</strong> ${esc(d.action)}</div>
+          </div>`;
+        })() : renderAuditMiniTable(rowAudits([preview.id]))) : `<div class="muted">Select any row to inspect exception diagnosis or audit events.</div>`}
+      </div>
+    </div>
+  </section>`;
+
+  // Action Footer
+  const delta = sum(selA) - sum(selB);
+  const hasSent = selA.some(r => r.status === 'sent');
+  $('footbar').hidden = false;
+  $('footbar').innerHTML = `
+    <div class="foot-totals">
+      <span>Internal (${selA.length}) <strong>${fmt(sum(selA))}</strong></span>
+      <i class="foot-sep"></i>
+      <span>External (${selB.length}) <strong>${fmt(sum(selB))}</strong></span>
+      <i class="foot-sep"></i>
+      <span>Diff <strong class="${selA.length&&selB.length?(delta===0?'diff-ok':'diff-err'):''}">${fmt(delta)}</strong></span>
+      ${hasSent ? `<span class="st st-warn">Dispatched payment selected (local cancel blocked)</span>` : ''}
+    </div>
+    <div class="foot-actions">
+      <button type="button" class="btn btn-ghost" data-action="clear" ${selA.length+selB.length?'':'disabled'}>Clear</button>
+      <button type="button" class="btn" data-action="force" ${selA.length?'':'disabled'}>Force Settle</button>
+      <button type="button" class="btn btn-danger" data-action="cancel" ${selA.length&&!hasSent?'':'disabled'} title="${hasSent?'Dispatched payments cannot be cancelled locally':'Request cancellation of selected unsettled internal instructions'}">Cancel</button>
+      <button type="button" class="btn btn-primary" data-action="submit" ${v.valid?'':'disabled'}>Submit Match for Approval</button>
+    </div>`;
+}
+
+function renderListPage(){
+  $('footbar').hidden = true;
+  let cols, rows, mapRow;
+  if(page === 1){
+    cols = ['Match ID','Time','Method','Internal Instruction','CNAPS Message','Amount (CNY)','Feedback','Action'];
+    rows = data.history;
+    mapRow = r => [r.id, r.time, r.mode, r.a.map(x=>x.id).join(' + '), r.b.map(x=>x.id).join(' + ')||'—', fmt(sum(r.a)), r.failed?'<span class="st st-err">Failed</span>':r.mode==='Cancel'?'—':'<span class="st st-ok">Sent</span>', `<button type="button" class="ctrl-btn" data-req="${r.id}">Details</button>`];
+  } else if(page === 2){
+    cols = ['Value Date','Time','Message ID','Source','Type','Dir','Cpty','Reference','Amount (CNY)','Status','Raw'];
+    rows = allRows().sort((x,y)=>(y.date+y.time).localeCompare(x.date+x.time));
+    mapRow = r => [r.date, r.time, `<button type="button" class="id-link" data-detail="${r.id}">${fullId(r)}</button>`, srcLabel(r), msgCode(r), TYPES[r.kind][0], BANKS[r.bank], r.ref||'—', fmt(r.amount), statusCell(r), `<button type="button" class="ctrl-btn" data-detail="${r.id}">XML</button>`];
+  } else if(page === 3){
+    cols = ['Request ID','Time','Action','Maker','Internal Instruction','Amount (CNY)','Reason','Review'];
+    rows = data.pending;
+    mapRow = r => [r.id, r.time, r.mode, r.maker, r.a.map(x=>x.id).join(' + '), fmt(sum(r.a)), esc(r.reason||'—'), `<button type="button" class="btn btn-primary" style="height:24px" data-req="${r.id}">Review</button>`];
+  } else if(page === 4){
+    cols = ['Time','Reference ID','Exception Type','Detail','Amount (CNY)','Action'];
+    rows = issues();
+    mapRow = r => [r.time, r.id, r.failed?'<span class="st st-err">Feedback Failed</span>':'<span class="st st-warn">Ambiguous</span>', r.failed?'Downstream feedback timed out; replay with original MsgId':'Multiple same-amount DVP candidates; verify bond code', fmt(r.failed?sum(r.a):r.amount), r.failed?`<button type="button" class="btn btn-danger" style="height:24px" data-req="${r.id}">Replay</button>`:`<button type="button" class="ctrl-btn" data-locate="${r.id}">Locate</button>`];
+  } else {
+    cols = ['Event ID','Time','Category','Event','Actor','Target IDs','State Transition','Detail'];
+    rows = data.auditLog.filter(ev => !auditCat || ev.cat === auditCat);
+    mapRow = ev => [ev.id, ev.time, ev.cat, `<span class="ev-code ${evCls(ev.event)}">${ev.event}</span>`, ev.actor, ev.targets.join(', '), ev.transition, esc(ev.detail)];
+  }
+
+  const vis = rows.filter(r => {
+    if(page === 2) return matchText(r,qList);
+    if(page === 5) return !qList || [r.id,r.time,r.cat,r.event,r.actor,r.targets.join(' '),r.transition,r.detail].join(' ').toLowerCase().includes(qList.trim().toLowerCase());
+    return !qList || [r.id,r.time,r.mode,r.maker,r.ref,r.amount,...(r.a||[]).map(x=>x.id),...(r.b||[]).map(fullId)].join(' ').toLowerCase().includes(qList.trim().toLowerCase());
+  });
+
+  const extraTools = page === 5 ? `
+    <select id="audit-cat" class="ctrl" aria-label="Filter by audit category">
+      <option value="">All Categories</option>
+      ${['MAKER','CHECKER','MATCH','OUTBOX','INGEST'].map(c=>`<option value="${c}" ${auditCat===c?'selected':''}>${c}</option>`).join('')}
+    </select>
+    <button type="button" class="ctrl-btn" data-action="export-audit">Export CSV</button>` : '';
+
+  $('main').innerHTML = `<section class="list-view">
+    <div class="grid-toolbar">
+      <div class="grid-title"><span>${PAGES[page]}</span><span class="grid-count">${vis.length} rows</span>${page===3?'<span class="muted">· Checker: ops.checker</span>':page===5?'<span class="muted">· Append-only immutable settlement log</span>':''}</div>
+      <div class="grid-tools">
+        ${extraTools}
+        <span class="search-wrap">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="q-list" type="search" class="ctrl search-in" style="width:220px" placeholder="Search ID, actor, event..." value="${esc(qList)}" aria-label="Search records">
+        </span>
+      </div>
+    </div>
+    <div class="grid-scroll">
+      <table class="ag">
+        <thead><tr>${cols.map(c=>`<th class="${c==='Amount (CNY)'?'num':''}">${c}</th>`).join('')}</tr></thead>
+        <tbody>
+          ${vis.map(r=>'<tr>'+mapRow(r).map((cell,i)=>`<td class="${cols[i]==='Amount (CNY)'?'num':cols[i].includes('ID')||cols[i]==='Time'||cols[i]==='Value Date'||cols[i]==='Type'||cols[i]==='Actor'||cols[i]==='State Transition'?'mono':''}">${cell}</td>`).join('')+'</tr>').join('') || `<tr><td colspan="${cols.length}" class="empty-cell">No records found.</td></tr>`}
+        </tbody>
+      </table>
+    </div>
+  </section>`;
+}
+
+function render(){
+  const ae = document.activeElement, aid = ae?.id, pos = ae?.selectionStart;
+  renderNav();
+  renderRibbon();
+  if(page === 0) renderWorkbench();
+  else renderListPage();
+  if(aid && $(aid) && typeof pos === 'number'){
+    $(aid).focus({preventScroll:true});
+    $(aid).setSelectionRange(pos,pos);
+  }
+}
+
+// Toast
+let toastT;
+function toast(msg, goReview=false){
+  clearTimeout(toastT);
+  $('toast').innerHTML = `<span>${esc(msg)}</span>${goReview?'<button type="button" data-page="3">Open Queue -></button>':''}`;
+  $('toast').hidden = false;
+  toastT = setTimeout(()=>$('toast').hidden=true, 4200);
+}
+
+// Native <dialog> + closedby fallback
+const dialog = $('dialog');
+dialog.addEventListener('close', ()=>{ dialog.returnValue = ''; });
+if(!('closedBy' in HTMLDialogElement.prototype)){
+  const outside = e => { const r=dialog.getBoundingClientRect(); return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom; };
+  let down = false;
+  dialog.addEventListener('pointerdown', e => { down = outside(e); });
+  dialog.addEventListener('pointerup', e => { if(down && outside(e)) dialog.close(); });
+}
+
+function openModal(title, bodyHtml, footHtml='', cls=''){
+  dialog.className = cls;
+  dialog.innerHTML = `<div class="dlg-head"><h2 id="dialog-title">${title}</h2><button type="button" class="ctrl-btn" data-action="close-dlg" autofocus>Close Esc</button></div>
+    <div class="dlg-body">${bodyHtml}</div>
+    ${footHtml ? `<div class="dlg-foot">${footHtml}</div>` : ''}`;
+  if(!dialog.open) dialog.showModal();
+}
+
+function openDetail(row){
+  const raw = buildRaw(row);
+  const evs = rowAudits([row.id]);
+  const diag = diagnoseRow(row);
+  openModal(`Instruction Detail · ${fullId(row)}`, `
+    <div class="kv-box">
+      <div><small>Instruction / Msg ID</small><strong class="mono">${fullId(row)}</strong></div>
+      <div><small>Amount (CNY)</small><strong class="mono">${fmt(row.amount)}</strong></div>
+      <div><small>Status</small>${statusCell(row)}</div>
+      <div><small>Message Type / Dir</small><strong class="mono">${msgCode(row)} (${TYPES[row.kind][0]})</strong></div>
+      <div><small>Counterparty &amp; Bank Code</small><strong class="mono">${BANKS[row.bank]} · ${row.bankCode}</strong></div>
+      <div><small>Value Date / Age</small><strong class="mono">${row.date} · ${fmtAge(row.time)}</strong></div>
+      <div><small>Reference / Bond / OrigMsgId</small><strong class="mono">${row.ref||'—'}</strong></div>
+      <div style="grid-column:span 2"><small>Remittance Info (RmtInf)</small><strong>${esc(row.rmt||'—')}</strong></div>
+    </div>
+    ${diag ? `<div class="diag-reason ${diag.tone}"><strong>${diag.badge}:</strong> ${esc(diag.reason)}</div>` : ''}
+    <div>
+      <strong style="display:block;margin-bottom:6px">Audit Trail (${evs.length})</strong>
+      <div style="border:1px solid var(--border);border-radius:var(--r);padding:4px 8px;background:var(--surface-alt)">${renderAuditMiniTable(evs)}</div>
+    </div>
+    <details class="raw-fold">
+      <summary>
+        <span>Raw Payload (${row.internal?'ISO 20022 XML':'CNAPS Fixed Header + XML'}) · Collapsed by default</span>
+        <span class="muted">Click to expand</span>
+      </summary>
+      <div class="raw-fold-body">
+        <div style="display:flex;justify-content:flex-end">
+          <button type="button" class="ctrl-btn" data-action="copy-dlg" data-raw="${esc(raw)}">Copy Raw Payload</button>
+        </div>
+        <pre class="xml-mini" style="max-height:280px">${highlightXml(raw)}</pre>
+      </div>
+    </details>
+  `, '', 'drawer');
+}
+
+function openSubmitModal(op){
+  activeOp = op;
+  const isManual = op === 'Manual Match', isForce = op === 'Force Settle';
+  if(!selA.length || (isManual && !validate(selA,selB).valid) || (op==='Cancel' && selA.some(r=>r.status==='sent'))) return;
+  const rows = isManual ? [...selA, ...selB] : selA;
+  openModal(`${op} · Submit for Maker-Checker Approval`, `
+    ${!isManual ? `<div class="banner banner-warn">${isForce?'Upon approval, selected internal instructions will be settled directly and downstream feedback will be dispatched.':'Upon approval, selected unsettled internal instructions will be cancelled with an audit record.'}</div>` : ''}
+    <table class="ag" style="border:1px solid var(--border)">
+      <thead><tr><th>Source</th><th>ID</th><th>Cpty</th><th>Dir</th><th>Reference</th><th class="num">Amount (CNY)</th></tr></thead>
+      <tbody>${rows.map(r=>`<tr><td>${srcLabel(r)}</td><td class="mono">${fullId(r)}</td><td>${BANKS[r.bank]}</td><td>${TYPES[r.kind][0]}</td><td class="mono">${r.ref||'—'}</td><td class="num">${fmt(r.amount)}</td></tr>`).join('')}</tbody>
+    </table>
+    <label class="field-group">${isManual?'Match Notes (Optional)':'Reason (Required)'}<textarea id="f-reason" class="field-input" placeholder="Enter audit justification for the checker"></textarea></label>
+    ${isForce ? `<label class="field-group">Settlement Proof / Receipt ID (Required)<input id="f-proof" class="field-input mono" placeholder="e.g. SHCH-20261224-09"></label>` : ''}
+  `, `<button type="button" class="btn" data-action="close-dlg">Cancel</button><button type="button" class="btn btn-primary" data-action="confirm-submit">Lock &amp; Submit</button>`, 'wide');
+}
+
+function openReqModal(id){
+  activeReqId = id;
+  const isPending = !!data.pending.find(r=>r.id===id);
+  const r = data.pending.find(x=>x.id===id) || data.history.find(x=>x.id===id);
+  if(!r) return;
+  const rows = [...r.a, ...r.b];
+  const relAudits = rowAudits([r.id, ...(r.reqId?[r.reqId]:[]), ...rows.map(x=>x.id)]);
+  openModal(`${isPending?'Maker-Checker Review':'Settlement Record'} · ${r.id}`, `
+    <div class="kv-box">
+      <div><small>Action</small><strong>${r.mode}</strong></div>
+      <div><small>Amount (CNY)</small><strong class="mono">${fmt(sum(r.a))}</strong></div>
+      <div><small>Maker / Checker</small><strong>${r.maker} / ${r.checker||'ops.checker (Pending)'}</strong></div>
+      <div><small>Time</small><strong class="mono">${r.time}</strong></div>
+      <div><small>Reason</small><strong>${esc(r.reason||'—')}</strong></div>
+      <div><small>Proof ID</small><strong class="mono">${esc(r.proof||'—')}</strong></div>
+    </div>
+    <table class="ag" style="border:1px solid var(--border)">
+      <thead><tr><th>Source</th><th>ID</th><th>Cpty</th><th>Dir</th><th>Reference</th><th class="num">Amount (CNY)</th></tr></thead>
+      <tbody>${rows.map(x=>`<tr><td>${srcLabel(x)}</td><td class="mono">${fullId(x)}</td><td>${BANKS[x.bank]}</td><td>${TYPES[x.kind][0]}</td><td class="mono">${x.ref||'—'}</td><td class="num">${fmt(x.amount)}</td></tr>`).join('')}</tbody>
+    </table>
+    <div>
+      <strong style="display:block;margin-bottom:6px">Audit Trail (${relAudits.length})</strong>
+      <div style="border:1px solid var(--border);border-radius:var(--r);padding:4px 8px;background:var(--surface-alt)">${renderAuditMiniTable(relAudits)}</div>
+    </div>
+    ${isPending ? `<label class="field-group">Checker Comment (Required on Reject)<textarea id="f-comment" class="field-input"></textarea></label>` : ''}
+    ${r.failed ? `<div class="banner banner-err">Downstream feedback failed after max Outbox retries. Replay preserves the immutable original MsgId.</div>` : ''}
+  `, isPending
+      ? `<button type="button" class="btn btn-danger" data-action="reject-req">Reject &amp; Unlock</button><button type="button" class="btn btn-ok" data-action="approve-req">Approve &amp; Settle</button>`
+      : (r.failed ? `<button type="button" class="btn" data-action="close-dlg">Close</button><button type="button" class="btn btn-primary" data-action="replay-fb">Replay Original Feedback</button>` : ''), 'wide');
+}
+
+function pickRow(row, additive){
+  if(row.status === 'pending'){
+    const req = data.pending.find(r => r.a.includes(row) || r.b.includes(row));
+    if(req) openReqModal(req.id);
+    return;
+  }
+  focusedRow = row;
+  focusedPane = row.internal ? 'a' : 'b';
+  const cur = row.internal ? selA : selB;
+  const toggled = cur.includes(row) ? cur.filter(x=>x!==row) : [...cur, row];
+  if(row.internal){
+    selA = additive ? toggled : [row];
+    if(!additive) selB = [];
+  } else {
+    selB = additive ? toggled : [row];
+  }
+  render();
+}
+
+// Interactions
+document.addEventListener('click', e => {
+  const btn = e.target.closest('button');
+  const d = btn?.dataset || {};
+  if(d.page !== undefined){ page = Number(d.page); qList=''; render(); return; }
+  if(d.dock){ dockTab = d.dock; render(); return; }
+  if(d.sf !== undefined){ statusFilter = d.sf; render(); return; }
+  if(d.detail){ const r = allRows().find(x=>x.id===d.detail); if(r) openDetail(r); return; }
+  if(d.req){ openReqModal(d.req); return; }
+  if(d.locate){
+    const r = data.left.find(x=>x.id===d.locate);
+    if(r){ statusFilter=''; kindFilter=''; qLeft=''; qRight=''; selA=[r]; selB=[]; focusedRow=r; page=0; render(); }
+    return;
+  }
+  if(d.action === 'close-dlg'){ dialog.close(); return; }
+  if(d.action === 'reset'){ data = seed(); serial=202; matchSeq=1022; auditSeq=1013; auditCat=''; selA=[data.left[0]]; selB=[data.right[0]]; focusedRow=data.left[0]; page=0; statusFilter=''; kindFilter=''; qLeft=''; qRight=''; render(); toast('Demo dataset reset.'); return; }
+  if(d.action === 'clear'){ selA=[]; selB=[]; render(); return; }
+  if(d.action === 'rank-smart'){ rankMode=true; render(); return; }
+  if(d.action === 'rank-time'){ rankMode=false; render(); return; }
+  if(d.action === 'submit'){ openSubmitModal('Manual Match'); return; }
+  if(d.action === 'force'){ openSubmitModal('Force Settle'); return; }
+  if(d.action === 'cancel'){ openSubmitModal('Cancel'); return; }
+  if(d.action === 'copy-preview' && focusedRow){ navigator.clipboard?.writeText(buildRaw(focusedRow)); toast('Copied live XML payload.'); return; }
+  if(d.action === 'copy-dlg'){ navigator.clipboard?.writeText(d.raw||''); toast('Copied raw XML payload.'); return; }
+  if(d.action === 'export-audit'){
+    const header = 'EventID,Time,Category,Event,Actor,Targets,Transition,Detail\n';
+    const csv = header + data.auditLog.map(ev => [ev.id,ev.time,ev.cat,ev.event,ev.actor,ev.targets.join(';'),ev.transition,ev.detail].map(v => `"${String(v).replaceAll('"','""')}"`).join(',')).join('\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'}));
+    a.download = `audit-trail-${DAY}.csv`;
+    a.click();
+    toast(`Exported ${data.auditLog.length} audit events to CSV.`);
+    return;
+  }
+  if(d.action === 'confirm-submit'){
+    const isManual = activeOp === 'Manual Match';
+    const reason = $('f-reason').value.trim(), proof = $('f-proof')?.value.trim()||'';
+    if(!isManual && !reason){ $('f-reason').focus(); toast('Reason is required.'); return; }
+    if(activeOp==='Force Settle' && !proof){ $('f-proof').focus(); toast('Settlement proof ID is required.'); return; }
+    const ext = isManual ? [...selB] : [];
+    const rows = [...selA, ...ext];
+    const req = {id:'MC-'+serial++, mode:activeOp, a:[...selA], b:ext, before:rows.map(x=>x.status), maker:'ops.maker', time:nowStr(), reason, proof};
+    data.pending.unshift(req);
+    rows.forEach(x=>x.status='pending');
+    recordAudit('MAKER', 'MAKER_SUBMIT', 'ops.maker', [req.id, ...rows.map(x=>x.id)], 'OPEN/AMB -> PENDING',
+      `Submitted ${activeOp} ${req.id} (${fmt(sum(req.a))} CNY)${proof?' · Proof '+proof:''}${reason?' · '+reason:''}`);
+    selA=[]; selB=[];
+    dialog.close(); render();
+    toast(`${req.id} locked and submitted for approval.`, true);
+    return;
+  }
+  if(d.action === 'approve-req' || d.action === 'reject-req'){
+    const ok = d.action === 'approve-req';
+    const req = data.pending.find(x=>x.id===activeReqId);
+    const comment = $('f-comment').value.trim();
+    if(!ok && !comment){ $('f-comment').focus(); toast('Checker comment is required when rejecting.'); return; }
+    const rows = [...req.a, ...req.b];
+    if(ok){
+      const matchId = 'M-' + (matchSeq++);
+      rows.forEach(x => x.status = req.mode==='Cancel' ? 'cancel' : 'done');
+      data.history.unshift({...req, id:matchId, reqId:req.id, checker:'ops.checker', comment, time:nowStr(), failed:false});
+      recordAudit('CHECKER', req.mode==='Cancel'?'CHECKER_CANCEL_APPROVE':'CHECKER_APPROVE', 'ops.checker',
+        [matchId, req.id, ...rows.map(x=>x.id)], req.mode==='Cancel'?'PENDING -> CANCELLED':'PENDING -> SETTLED',
+        `Approved ${req.mode} ${req.id} -> ${matchId} (${fmt(sum(req.a))} CNY)${comment?' · '+comment:''}`);
+      if(req.mode !== 'Cancel'){
+        recordAudit('OUTBOX', 'FEEDBACK_SENT', 'SYSTEM', [matchId, ...req.a.map(x=>x.id)], 'PENDING -> SENT',
+          `Downstream ISO 20022 feedback dispatched for ${matchId} after approval`);
+      }
+    } else {
+      rows.forEach((x,i) => { x.status = req.before[i]; });
+      recordAudit('CHECKER', 'CHECKER_REJECT', 'ops.checker', [req.id, ...rows.map(x=>x.id)], 'PENDING -> RESTORED',
+        `Rejected ${req.mode} ${req.id}; instructions unlocked · ${comment}`);
+    }
+    data.pending = data.pending.filter(x=>x!==req);
+    dialog.close(); render();
+    toast(ok ? `${req.id} approved and settled.` : `${req.id} rejected; instructions unlocked.`);
+    return;
+  }
+  if(d.action === 'replay-fb'){
+    const r = data.history.find(x=>x.id===activeReqId);
+    if(r){
+      r.failed = false;
+      recordAudit('OUTBOX', 'FEEDBACK_REPLAYED', 'ops.maker', [r.id, ...r.a.map(x=>x.id)], 'FAILED -> SENT',
+        `Manually replayed feedback for ${r.id} preserving immutable original MsgId`);
+      dialog.close(); render();
+      toast(`${r.id} feedback replayed with original MsgId.`);
+    }
+    return;
+  }
+
+  const tr = e.target.closest('tr[data-pick]');
+  if(tr){
+    const r = allRows().find(x=>x.id===tr.dataset.pick);
+    if(r) pickRow(r, e.target.matches('input[type=checkbox]'));
+  }
+});
+
+document.addEventListener('change', e => {
+  if(e.target.id === 'kind-filter'){ kindFilter = e.target.value; render(); }
+  if(e.target.id === 'audit-cat'){ auditCat = e.target.value; render(); }
+});
+document.addEventListener('input', e => {
+  if(e.isComposing) return;
+  if(e.target.id === 'q-left'){ qLeft = e.target.value; render(); }
+  if(e.target.id === 'q-right'){ qRight = e.target.value; render(); }
+  if(e.target.id === 'q-list'){ qList = e.target.value; render(); }
+});
+document.addEventListener('compositionend', e => e.target.dispatchEvent(new Event('input',{bubbles:true})));
+
+// Institutional Keyboard Flow: ArrowUp / ArrowDown to step rows, Space to toggle check, Enter to inspect XML
+document.addEventListener('keydown', e => {
+  if(page !== 0 || dialog.open || e.target.matches('input,textarea,select')) return;
+  const list = focusedPane === 'a' ? getLeftRows() : getRightRows();
+  if(!list.length) return;
+  const idx = list.indexOf(focusedRow);
+  if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){
+    e.preventDefault();
+    const next = e.key === 'ArrowDown' ? Math.min(list.length-1, idx+1) : Math.max(0, idx-1);
+    focusedRow = list[next];
+    render();
+  } else if(e.key === ' ' && focusedRow){
+    e.preventDefault();
+    pickRow(focusedRow, true);
+  } else if(e.key === 'Enter' && focusedRow){
+    e.preventDefault();
+    openDetail(focusedRow);
+  }
+});
+
+render();
+</script>
+</body>
+</html>

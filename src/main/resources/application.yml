@@ -1,0 +1,40 @@
+server:
+  shutdown: graceful
+
+spring:
+  application:
+    name: iso20022-market-adapter
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  jpa:
+    open-in-view: false
+  kafka:
+    producer:
+      acks: all
+      properties:
+        enable.idempotence: true
+        delivery.timeout.ms: 10000
+        request.timeout.ms: 5000
+    consumer:
+      enable-auto-commit: false
+      auto-offset-reset: earliest
+      max-poll-records: 20
+      properties:
+        max.poll.interval.ms: 300000
+    listener:
+      ack-mode: manual_immediate
+
+market:
+  adapter:
+    legal-entity: BANK_CN
+    kafka:
+      enabled: true
+      topics:
+        cnaps-outgoing: market-adapter-cnaps-outgoing
+        cash-feedback: market-adapter-cash-feedback
+        sec-feedback: market-adapter-sec-feedback
+    outbox:
+      poll-delay-ms: 200
+      batch-size: 50
+      max-retry: 10
+      lease-seconds: 30

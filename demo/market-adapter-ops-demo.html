@@ -1,0 +1,1784 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ISO 20022 ↔ CNAPS Market Adapter — 清算对账工作台</title>
+  <style>
+    :root {
+      /* Restrained institutional Operate palette (light default: bright trading/ops floor) */
+      --bg-chrome: #eef2f6;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f7f9fc;
+      --bg-hover: #f1f5fa;
+      --bg-selected: #ebf2ff;
+
+      --border: #d5dde7;
+      --border-subtle: #e6ecf3;
+      --border-strong: #b6c3d4;
+
+      --fg: #0f172a;
+      --fg-secondary: #334155;
+      --fg-muted: #526277;
+
+      --accent: #1d4ed8;
+      --accent-hover: #1e40af;
+      --accent-fg: #ffffff;
+      --accent-soft: #e8f0fe;
+
+      --success: #15803d;
+      --success-bg: #eaf7ef;
+      --success-border: #bbf0cf;
+
+      --warning: #b45309;
+      --warning-bg: #fef5e7;
+      --warning-border: #f8d8a8;
+
+      --danger: #b91c1c;
+      --danger-bg: #fef0f0;
+      --danger-border: #f7c6c6;
+
+      --info: #1d4ed8;
+      --info-bg: #ebf2ff;
+      --info-border: #c3d8fd;
+
+      --focus-ring: 0 0 0 2px var(--bg-surface), 0 0 0 4px var(--accent);
+      --radius-sm: 6px;
+      --radius-md: 8px;
+      --shadow-drawer: -12px 0 32px rgb(15 23 42 / 0.14);
+      --shadow-modal: 0 18px 40px rgb(15 23 42 / 0.18);
+
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco, Consolas, monospace;
+
+      --t-fast: 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+      --t-med: 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+      color-scheme: light dark;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg-chrome: #0a0f1a;
+        --bg-surface: #111827;
+        --bg-subtle: #161f31;
+        --bg-hover: #1b263b;
+        --bg-selected: #172748;
+
+        --border: #263349;
+        --border-subtle: #1d293c;
+        --border-strong: #394b68;
+
+        --fg: #f1f5f9;
+        --fg-secondary: #cbd5e1;
+        --fg-muted: #94a3b8;
+
+        --accent: #60a5fa;
+        --accent-hover: #93c5fd;
+        --accent-fg: #0b1120;
+        --accent-soft: #172542;
+
+        --success: #4ade80;
+        --success-bg: #0f291c;
+        --success-border: #1d4d34;
+
+        --warning: #fbbf24;
+        --warning-bg: #2b200c;
+        --warning-border: #573f14;
+
+        --danger: #f87171;
+        --danger-bg: #2d1418;
+        --danger-border: #5c242b;
+
+        --info: #60a5fa;
+        --info-bg: #152442;
+        --info-border: #264378;
+
+        --shadow-drawer: -12px 0 36px rgb(0 0 0 / 0.5);
+        --shadow-modal: 0 20px 48px rgb(0 0 0 / 0.6);
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --bg-chrome: #0a0f1a;
+      --bg-surface: #111827;
+      --bg-subtle: #161f31;
+      --bg-hover: #1b263b;
+      --bg-selected: #172748;
+
+      --border: #263349;
+      --border-subtle: #1d293c;
+      --border-strong: #394b68;
+
+      --fg: #f1f5f9;
+      --fg-secondary: #cbd5e1;
+      --fg-muted: #94a3b8;
+
+      --accent: #60a5fa;
+      --accent-hover: #93c5fd;
+      --accent-fg: #0b1120;
+      --accent-soft: #172542;
+
+      --success: #4ade80;
+      --success-bg: #0f291c;
+      --success-border: #1d4d34;
+
+      --warning: #fbbf24;
+      --warning-bg: #2b200c;
+      --warning-border: #573f14;
+
+      --danger: #f87171;
+      --danger-bg: #2d1418;
+      --danger-border: #5c242b;
+
+      --info: #60a5fa;
+      --info-bg: #152442;
+      --info-border: #264378;
+
+      --shadow-drawer: -12px 0 36px rgb(0 0 0 / 0.5);
+      --shadow-modal: 0 20px 48px rgb(0 0 0 / 0.6);
+    }
+
+    /* Browser surfaces themed to palette */
+    *, *::before, *::after { box-sizing: border-box; }
+    ::selection { background: var(--accent-soft); color: var(--fg); }
+    html {
+      font-size: 16px;
+      accent-color: var(--accent);
+      scrollbar-color: var(--border-strong) transparent;
+      scrollbar-width: thin;
+    }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background: var(--bg-chrome);
+      color: var(--fg);
+      font-family: var(--font-sans);
+      font-size: 0.875rem;
+      line-height: 1.5;
+      caret-color: var(--accent);
+      -webkit-font-smoothing: antialiased;
+    }
+    a, button, input, select { font: inherit; color: inherit; }
+    :focus-visible { outline: none; box-shadow: var(--focus-ring); }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .tnum { font-variant-numeric: tabular-nums; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .hidden { display: none !important; }
+    .icon { width: 15px; height: 15px; flex-shrink: 0; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* App Shell: flat institutional chrome + single primary workspace surface (no nested card stacks) */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 10px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: var(--radius-sm);
+      background: var(--accent);
+      color: var(--accent-fg);
+      display: grid;
+      place-items: center;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      flex-shrink: 0;
+    }
+    .brand-title {
+      margin: 0;
+      font-size: 0.9375rem;
+      font-weight: 650;
+      letter-spacing: -0.015em;
+      line-height: 1.25;
+    }
+    .brand-sub {
+      margin: 0;
+      font-size: 0.75rem;
+      color: var(--fg-muted);
+      line-height: 1.3;
+    }
+
+    .topbar-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .control-chip {
+      min-height: 32px;
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      color: var(--fg-secondary);
+    }
+    .control-chip input[type="date"] {
+      border: none;
+      background: transparent;
+      font-size: 0.75rem;
+      color: var(--fg);
+      padding: 0;
+      outline: none;
+    }
+    .cutoff-chip {
+      border-color: var(--warning-border);
+      background: var(--warning-bg);
+      color: var(--warning);
+      font-weight: 500;
+    }
+
+    /* Unified button system */
+    .btn {
+      height: 32px;
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--fg);
+      font-size: 0.75rem;
+      font-weight: 550;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background var(--t-fast), border-color var(--t-fast), color var(--t-fast), opacity var(--t-fast);
+    }
+    .btn:hover:not(:disabled) { background: var(--bg-hover); border-color: var(--border-strong); }
+    .btn:active:not(:disabled) { transform: translateY(0.5px); }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn-success { background: var(--success); border-color: var(--success); color: #ffffff; }
+    .btn-success:hover:not(:disabled) { filter: brightness(0.95); }
+    .btn-danger-ghost { color: var(--danger); border-color: var(--danger-border); background: var(--danger-bg); }
+    .btn-danger-ghost:hover:not(:disabled) { border-color: var(--danger); }
+    .btn-sm { height: 26px; padding: 0 9px; font-size: 0.75rem; }
+    .btn-icon { width: 32px; padding: 0; }
+    .link-btn {
+      background: none;
+      border: none;
+      padding: 2px 4px;
+      border-radius: 4px;
+      color: var(--accent);
+      font-size: 0.75rem;
+      font-weight: 500;
+      cursor: pointer;
+      text-underline-offset: 3px;
+    }
+    .link-btn:hover { text-decoration: underline; }
+    .count-pill {
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: var(--accent-fg);
+      font-size: 0.75rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+
+    /* Compact Metrics Strip (replaces 4 floating hero-metric cards) */
+    .metrics-bar {
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 20px;
+    }
+    .metrics-inner {
+      max-width: 1380px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 4px;
+    }
+    .metric-cell {
+      background: transparent;
+      border: none;
+      border-right: 1px solid var(--border-subtle);
+      padding: 8px 16px;
+      border-radius: var(--radius-sm);
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      transition: background var(--t-fast);
+    }
+    .metric-cell:last-child { border-right: none; }
+    .metric-cell:hover { background: var(--bg-hover); }
+    .metric-label { font-size: 0.75rem; font-weight: 500; color: var(--fg-muted); display: flex; align-items: center; gap: 6px; }
+    .metric-value { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
+    .metric-sub { font-size: 0.75rem; color: var(--fg-muted); margin-top: 2px; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+    @media (max-width: 820px) {
+      .metrics-bar { padding: 8px 12px; }
+      .metrics-inner { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .metric-cell { border-bottom: 1px solid var(--border-subtle); padding: 8px 12px; }
+      .metric-cell:nth-child(2n) { border-right: none; }
+    }
+
+    /* Main Workspace Container */
+    .workspace {
+      max-width: 1380px;
+      margin: 16px auto 28px;
+      padding: 0 20px;
+    }
+    @media (max-width: 640px) {
+      .topbar-inner { padding: 10px 14px; }
+      .workspace { padding: 0 12px; margin-top: 12px; }
+    }
+    .surface {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: clip;
+    }
+
+    /* Navigation Tabs & Search Row */
+    .nav-bar {
+      padding: 0 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--bg-surface);
+    }
+    .tablist {
+      display: flex;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      gap: 4px;
+      scrollbar-width: none;
+    }
+    .tablist::-webkit-scrollbar { display: none; }
+    [role="tab"] {
+      position: relative;
+      flex: none;
+      white-space: nowrap;
+      height: 44px;
+      padding: 0 12px;
+      background: none;
+      border: none;
+      font-size: 0.8125rem;
+      font-weight: 550;
+      color: var(--fg-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: color var(--t-fast);
+    }
+    [role="tab"]:hover { color: var(--fg); }
+    [role="tab"][aria-selected="true"] { color: var(--accent); }
+    [role="tab"][aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0;
+      border-block-end: 2px solid var(--accent);
+    }
+
+    .search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+      margin: 6px 0;
+      width: min(290px, 100%);
+    }
+    .search-box .icon {
+      position: absolute;
+      left: 10px;
+      color: var(--fg-muted);
+      pointer-events: none;
+    }
+    .search-input {
+      width: 100%;
+      height: 32px;
+      padding: 0 10px 0 32px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--fg);
+      font-size: 0.75rem;
+      transition: border-color var(--t-fast), background var(--t-fast);
+    }
+    .search-input::placeholder { color: var(--fg-muted); }
+    .search-input:focus { background: var(--bg-surface); border-color: var(--accent); }
+
+    /* Live Toast Banner */
+    .toast {
+      margin: 12px 16px 0;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--success-border);
+      background: var(--success-bg);
+      color: var(--success);
+      font-size: 0.75rem;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .toast.is-error { border-color: var(--danger-border); background: var(--danger-bg); color: var(--danger); }
+
+    /* Panel Layout: generous section separation, tight internal grouping */
+    .panel-body { padding: 20px; display: flex; flex-direction: column; gap: 28px; }
+    @media (max-width: 640px) { .panel-body { padding: 14px; gap: 20px; } }
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .section-title { margin: 0; font-size: 0.9375rem; font-weight: 650; letter-spacing: -0.01em; }
+    .section-desc { margin: 3px 0 0; font-size: 0.75rem; color: var(--fg-muted); max-width: 68ch; }
+
+    /* Filter Chips */
+    .filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .filter-chip {
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--fg-secondary);
+      font-size: 0.75rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background var(--t-fast), border-color var(--t-fast), color var(--t-fast);
+    }
+    .filter-chip:hover { background: var(--bg-hover); }
+    .filter-chip[aria-pressed="true"] {
+      background: var(--accent-soft);
+      border-color: var(--info-border);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* Dual-Pane Split Grid (two clean panes separated by space, no cramped outer wrapper) */
+    .split-frame {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    @media (max-width: 960px) { .split-frame { grid-template-columns: 1fr; } }
+    .pane {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+    }
+    .pane-head {
+      padding: 4px 4px 10px;
+      margin-bottom: 4px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      font-weight: 650;
+      color: var(--fg-secondary);
+    }
+    .pane-count { color: var(--fg-muted); font-weight: 500; }
+
+    .instr-row {
+      padding: 10px 8px;
+      border-radius: var(--radius-sm);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      transition: background var(--t-fast);
+    }
+    .instr-row:last-child { border-bottom: none; }
+    .instr-row:hover { background: var(--bg-hover); }
+    .instr-row.is-selected { background: var(--bg-selected); }
+    .instr-check {
+      width: 15px;
+      height: 15px;
+      margin-top: 3px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .instr-content { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+    .instr-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .instr-id-group { display: flex; align-items: center; gap: 6px; min-width: 0; flex-wrap: wrap; }
+    .src-tag {
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--fg-secondary);
+    }
+    .msg-type { font-size: 0.8125rem; font-weight: 650; color: var(--fg); }
+    .msg-dir { font-size: 0.75rem; color: var(--fg-muted); }
+    .amount { font-size: 0.875rem; font-weight: 650; color: var(--fg); white-space: nowrap; }
+    .instr-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.75rem;
+      color: var(--fg-muted);
+    }
+    .instr-note { font-size: 0.75rem; color: var(--fg-muted); line-height: 1.45; }
+
+    /* Semantic Status Badges (high contrast >=4.5:1 in both light & dark) */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      font-size: 0.75rem;
+      font-weight: 600;
+      line-height: 1.25;
+      white-space: nowrap;
+    }
+    .b-success { color: var(--success); background: var(--success-bg); border-color: var(--success-border); }
+    .b-warning { color: var(--warning); background: var(--warning-bg); border-color: var(--warning-border); }
+    .b-danger { color: var(--danger); background: var(--danger-bg); border-color: var(--danger-border); }
+    .b-info { color: var(--info); background: var(--info-bg); border-color: var(--info-border); }
+
+    /* Reconciliation Action Strip */
+    .recon-bar {
+      margin-top: 10px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .recon-nums {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 18px;
+      font-size: 0.75rem;
+      color: var(--fg-secondary);
+    }
+    .recon-nums strong { color: var(--fg); font-size: 0.8125rem; }
+    .recon-diff-ok { color: var(--success) !important; }
+    .recon-diff-err { color: var(--danger) !important; }
+    .recon-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .guard-banner {
+      margin-top: 8px;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--danger-border);
+      background: var(--danger-bg);
+      color: var(--danger);
+      font-size: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Section Divider */
+    .section-sep { border-top: 1px solid var(--border); padding-top: 24px; }
+
+    /* Responsive Table (modern-web-guidance: responsive-table) */
+    .table-wrapper {
+      overflow: auto;
+      max-inline-size: 100%;
+      max-block-size: min(460px, 62vh);
+      container-type: inline-size;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+    }
+    table.ops-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.75rem; }
+    table.ops-table thead {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 2;
+      background: var(--bg-subtle);
+      color: var(--fg-muted);
+    }
+    table.ops-table th, table.ops-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      text-align: left;
+      vertical-align: middle;
+    }
+    table.ops-table thead th {
+      border-bottom: 1px solid var(--border);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    table.ops-table tbody th {
+      position: sticky;
+      inset-inline-start: 0;
+      z-index: 1;
+      background: var(--bg-surface);
+      font-weight: 600;
+      color: var(--fg);
+    }
+    table.ops-table tbody tr:last-child th,
+    table.ops-table tbody tr:last-child td { border-bottom: none; }
+    table.ops-table tbody tr:hover th,
+    table.ops-table tbody tr:hover td { background: var(--bg-hover); }
+    .num { text-align: right !important; white-space: nowrap; }
+
+    @container (width < 600px) {
+      table.ops-table, table.ops-table thead, table.ops-table tbody,
+      table.ops-table tr, table.ops-table th, table.ops-table td { display: block; }
+      table.ops-table thead { display: none; }
+      table.ops-table tr {
+        margin-block-end: 10px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        overflow: hidden;
+      }
+      table.ops-table tbody th {
+        position: sticky;
+        inset-block-start: 0;
+        z-index: 2;
+        background: var(--bg-subtle);
+        border-bottom: 1px solid var(--border);
+      }
+      table.ops-table td {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        text-align: right;
+      }
+      table.ops-table td::before {
+        content: attr(data-label);
+        color: var(--fg-muted);
+        font-weight: 500;
+        text-align: left;
+        flex-shrink: 0;
+      }
+    }
+
+    /* Empty State (teaches recovery) */
+    .empty-state {
+      padding: 32px 16px;
+      text-align: center;
+      color: var(--fg-muted);
+      font-size: 0.75rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .empty-state strong { color: var(--fg-secondary); font-size: 0.8125rem; }
+
+    /* Maker-Checker List */
+    .checker-row {
+      padding: 14px 16px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .checker-meta { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .checker-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 0.75rem; }
+    .checker-title { font-size: 0.8125rem; font-weight: 600; color: var(--fg); }
+    .checker-reason { font-size: 0.75rem; color: var(--fg-muted); }
+
+    select.select-ctrl {
+      height: 32px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--fg);
+      font-size: 0.75rem;
+      cursor: pointer;
+    }
+
+    /* Native <dialog> Slide-Over Drawer & Confirm Modal (modern-web-guidance: dialog) */
+    dialog.drawer {
+      margin: 0 0 0 auto;
+      padding: 0;
+      border: none;
+      inline-size: min(560px, 100vw);
+      max-inline-size: 100vw;
+      block-size: 100dvh;
+      max-block-size: 100dvh;
+      background: var(--bg-surface);
+      color: var(--fg);
+      box-shadow: var(--shadow-drawer);
+    }
+    dialog.drawer[open] { display: flex; flex-direction: column; }
+    dialog.confirm-modal {
+      padding: 0;
+      border: none;
+      border-radius: var(--radius-md);
+      inline-size: min(420px, calc(100vw - 32px));
+      background: var(--bg-surface);
+      color: var(--fg);
+      box-shadow: var(--shadow-modal);
+    }
+    dialog.confirm-modal[open] { display: flex; flex-direction: column; }
+    dialog:modal { overscroll-behavior: contain; }
+    dialog::backdrop {
+      background: rgb(15 23 42 / 0.45);
+      backdrop-filter: blur(2px);
+      overflow: hidden;
+      overscroll-behavior: contain;
+    }
+
+    .drawer-head {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .drawer-body {
+      padding: 18px;
+      overflow-y: auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      font-size: 0.75rem;
+    }
+    .kv-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-subtle);
+    }
+    .kv-label { color: var(--fg-muted); font-size: 0.75rem; }
+    .kv-val { font-weight: 600; color: var(--fg); margin-top: 2px; word-break: break-all; }
+    .timeline {
+      margin: 0;
+      padding-left: 16px;
+      border-left: 1px solid var(--border-strong);
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .timeline li { position: relative; color: var(--fg-secondary); line-height: 1.45; }
+    .timeline li::before {
+      content: "";
+      position: absolute;
+      left: -20px;
+      top: 6px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+    pre.raw-box {
+      margin: 0;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      overflow-x: auto;
+      font-size: 0.75rem;
+      line-height: 1.55;
+      color: var(--fg-secondary);
+    }
+    .xml-tag { color: var(--accent); }
+    .xml-attr { color: var(--warning); }
+    .xml-hdr { color: var(--success); font-weight: 600; }
+
+    .modal-body { padding: 18px; display: flex; flex-direction: column; gap: 8px; }
+    .modal-foot {
+      padding: 12px 18px;
+      border-top: 1px solid var(--border-subtle);
+      background: var(--bg-subtle);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Utility Chrome -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">MA</div>
+        <div>
+          <h1 class="brand-title">Market Adapter 清算对账与匹配工作台</h1>
+          <p class="brand-sub">ISO 20022 (SecCore / CashCore) ↔ CNAPS (HVPS / SAPS) · 离线仿真演示</p>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <label class="control-chip">
+          <span>清算日</span>
+          <input type="date" id="settle-date" value="2026-12-24" class="mono" />
+        </label>
+
+        <div class="control-chip cutoff-chip" title="CNAPS HVPS 每日大额实时清算截点">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <span>17:00 切日</span>
+          <strong id="cutoff-clock" class="mono">00:58:42</strong>
+        </div>
+
+        <button type="button" id="btn-jump-checker" class="btn">
+          <span>待复核</span>
+          <span id="badge-checker-top" class="count-pill mono">1</span>
+        </button>
+
+        <button type="button" id="btn-theme" class="btn btn-icon" aria-label="切换浅色或深色主题" title="切换浅色 / 深色">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Compact Metrics Summary Strip -->
+  <section class="metrics-bar" aria-label="清算状态汇总">
+    <div class="metrics-inner">
+      <button type="button" data-kpi="matched" class="metric-cell">
+        <div>
+          <div class="metric-label"><span class="dot" style="background:var(--success)"></span>已匹配 Settled</div>
+          <div class="metric-sub">自动与人工终态单</div>
+        </div>
+        <div id="kpi-settled" class="metric-value mono" style="color:var(--success)">128</div>
+      </button>
+
+      <button type="button" data-kpi="open" class="metric-cell">
+        <div>
+          <div class="metric-label"><span class="dot" style="background:var(--warning)"></span>待匹配 Open / Dispatched</div>
+          <div class="metric-sub">等待外部流水或回执</div>
+        </div>
+        <div id="kpi-open" class="metric-value mono" style="color:var(--warning)">4</div>
+      </button>
+
+      <button type="button" data-kpi="alert" class="metric-cell">
+        <div>
+          <div class="metric-label"><span class="dot" style="background:var(--danger)"></span>歧义与失败 Alert</div>
+          <div class="metric-sub">AMBIGUOUS · 失败回执 · 往账失败</div>
+        </div>
+        <div id="kpi-alert" class="metric-value mono" style="color:var(--danger)">3</div>
+      </button>
+
+      <button type="button" data-kpi="checker" class="metric-cell">
+        <div>
+          <div class="metric-label"><span class="dot" style="background:var(--accent)"></span>待双人复核 Maker-Checker</div>
+          <div class="metric-sub">人工撮合与强结审批</div>
+        </div>
+        <div id="kpi-checker" class="metric-value mono" style="color:var(--accent)">1</div>
+      </button>
+    </div>
+  </section>
+
+  <!-- Primary Single Surface Workspace -->
+  <main class="workspace">
+    <div class="surface">
+      <!-- Tabs & Global Search -->
+      <div class="nav-bar">
+        <div class="tablist" role="tablist" aria-label="工作台视图">
+          <button type="button" role="tab" id="tab-workbench" aria-selected="true">匹配工作台</button>
+          <button type="button" role="tab" id="tab-internal" aria-selected="false">内部核心报文</button>
+          <button type="button" role="tab" id="tab-cnaps" aria-selected="false">CNAPS 外部报文</button>
+          <button type="button" role="tab" id="tab-checker" aria-selected="false">
+            <span>待复核队列</span>
+            <span id="badge-checker-tab" class="count-pill mono">1</span>
+          </button>
+        </div>
+
+        <div class="search-box">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="global-search" type="search" class="search-input" aria-label="全局检索报文" placeholder="搜索 MsgId / TxId / 金额 / 对手行…" />
+        </div>
+      </div>
+
+      <!-- Feedback Toast -->
+      <div id="toast-bar" role="status" aria-live="polite" class="toast hidden">
+        <span id="toast-text"></span>
+        <button type="button" id="toast-close" class="link-btn" style="color:inherit">关闭</button>
+      </div>
+
+      <!-- TAB 1: Matching Workbench -->
+      <div role="tabpanel" id="panel-workbench" aria-labelledby="tab-workbench">
+        <div class="panel-body">
+
+          <!-- Dual-Pane Matching -->
+          <section aria-labelledby="unmatched-heading">
+            <div class="section-head">
+              <div>
+                <h2 id="unmatched-heading" class="section-title">待匹配与人工撮合</h2>
+                <p class="section-desc">勾选左侧内部指令与右侧 CNAPS 流水（支持 1:1 及 N:M 拆单），差额归零即可提交双人复核。</p>
+              </div>
+              <div class="filter-row" role="group" aria-label="待匹配状态快捷筛选">
+                <button type="button" class="filter-chip" data-status-filter="ALL" aria-pressed="true">全部</button>
+                <button type="button" class="filter-chip" data-status-filter="AMBIGUOUS" aria-pressed="false">仅歧义 AMBIGUOUS</button>
+                <button type="button" class="filter-chip" data-status-filter="OPEN" aria-pressed="false">仅 OPEN</button>
+                <button type="button" class="filter-chip" data-status-filter="DISPATCHED" aria-pressed="false">仅在途 DISPATCHED</button>
+                <button type="button" id="btn-clear-sel" class="link-btn">清空勾选</button>
+              </div>
+            </div>
+
+            <div class="split-frame">
+              <div class="pane">
+                <div class="pane-head">
+                  <span>内部指令 · SecCore / CashCore</span>
+                  <span id="count-intl-open" class="pane-count mono">4 条</span>
+                </div>
+                <div id="intl-open-list"></div>
+              </div>
+
+              <div class="pane">
+                <div class="pane-head">
+                  <span>外部流水 · CNAPS HVPS / SAPS</span>
+                  <span id="count-ext-open" class="pane-count mono">5 条</span>
+                </div>
+                <div id="ext-open-list"></div>
+              </div>
+            </div>
+
+            <!-- Live Reconciliation Bar -->
+            <div class="recon-bar">
+              <div class="recon-nums mono">
+                <span>内部已选 (<span id="sel-intl-cnt">0</span>)：<strong id="sel-intl-sum">0.00</strong> CNY</span>
+                <span>外部已选 (<span id="sel-ext-cnt">0</span>)：<strong id="sel-ext-sum">0.00</strong> CNY</span>
+                <span>差额 Diff：<strong id="sel-diff">0.00</strong></span>
+              </div>
+              <div class="recon-actions">
+                <button type="button" id="btn-manual-match" class="btn btn-primary" disabled>
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7h12m0 0-4-4m4 4-4 4M16 17H4m0 0 4-4m-4 4 4 4"/></svg>
+                  <span>提交人工匹配 (进复核)</span>
+                </button>
+                <button type="button" id="btn-force-settle" class="btn" disabled>强制结算 (进复核)</button>
+                <button type="button" id="btn-cancel-instr" class="btn btn-danger-ghost" disabled title="已发往人行 (DISPATCHED) 的付款指令禁止本地撤单">撤销指令</button>
+              </div>
+            </div>
+
+            <div id="cancel-guard-hint" class="guard-banner hidden" role="alert">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v4m0 4h.01"/></svg>
+              <span>风控拦截：所选内部指令包含已发往人行的付款往账（DISPATCHED），人行可能已完成扣款，禁止本地直接撤单。</span>
+            </div>
+          </section>
+
+          <!-- Matched Pairs Overview -->
+          <section aria-labelledby="matched-heading" class="section-sep">
+            <div class="section-head">
+              <div>
+                <h2 id="matched-heading" class="section-title">已匹配总览（Matched Pairs）</h2>
+                <p class="section-desc">展示自动与人工撮合终态记录及下游回执（sese.025 / pacs.002 / camt.059）投递状态。</p>
+              </div>
+              <span id="matched-count-label" class="mono" style="font-size:0.75rem;color:var(--fg-muted)"></span>
+            </div>
+
+            <div tabindex="0" role="region" aria-labelledby="matched-heading" class="table-wrapper">
+              <table class="ops-table">
+                <thead>
+                  <tr>
+                    <th>匹配编号 / 方式</th>
+                    <th>内部核心指令</th>
+                    <th>外部 CNAPS 流水</th>
+                    <th class="num">金额 (CNY)</th>
+                    <th>下游回执 (Feedback)</th>
+                    <th class="num">操作</th>
+                  </tr>
+                </thead>
+                <tbody id="matched-tbody"></tbody>
+              </table>
+            </div>
+          </section>
+
+        </div>
+      </div>
+
+      <!-- TAB 2: Internal Inbound Messages -->
+      <div role="tabpanel" id="panel-internal" aria-labelledby="tab-internal" hidden>
+        <div class="panel-body">
+          <section aria-labelledby="internal-msg-heading">
+            <div class="section-head">
+              <div>
+                <h2 id="internal-msg-heading" class="section-title">内部核心入站报文（ISO 20022）</h2>
+                <p class="section-desc">覆盖正常落库（PROCESSED）、业务拒绝已回 pacs.002 RJCT（REJECTED）与格式毒丸隔离（FAILED）。</p>
+              </div>
+              <select id="filter-intl-source" aria-label="按内部来源筛选" class="select-ctrl">
+                <option value="ALL">全部来源 (SecCore + CashCore)</option>
+                <option value="SecCore">仅 SecCore (证券 sese.023)</option>
+                <option value="CashCore">仅 CashCore (现金 pacs / camt)</option>
+              </select>
+            </div>
+
+            <div tabindex="0" role="region" aria-labelledby="internal-msg-heading" class="table-wrapper">
+              <table class="ops-table">
+                <thead>
+                  <tr>
+                    <th>接收时间</th>
+                    <th>来源 / 报文类型</th>
+                    <th>BizMsgId / TxId</th>
+                    <th class="num">金额 (CNY)</th>
+                    <th>入站状态与处理结果</th>
+                    <th class="num">原文</th>
+                  </tr>
+                </thead>
+                <tbody id="internal-msg-tbody"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- TAB 3: CNAPS External Messages -->
+      <div role="tabpanel" id="panel-cnaps" aria-labelledby="tab-cnaps" hidden>
+        <div class="panel-body">
+          <section aria-labelledby="cnaps-msg-heading">
+            <div class="section-head">
+              <div>
+                <h2 id="cnaps-msg-heading" class="section-title">CNAPS 外部报文（HVPS / SAPS 往来账与 Outbox）</h2>
+                <p class="section-desc">明确区分 IN（来账/清算回执）与 OUT（付款往账 Outbox）；重放严格保持首次固化的 cnaps_mesg_id 不变。</p>
+              </div>
+              <select id="filter-cnaps-dir" aria-label="按 CNAPS 方向筛选" class="select-ctrl">
+                <option value="ALL">全部方向 (IN + OUT)</option>
+                <option value="IN">仅 IN (来账 / 回执)</option>
+                <option value="OUT">仅 OUT (付款往账 Outbox)</option>
+              </select>
+            </div>
+
+            <div tabindex="0" role="region" aria-labelledby="cnaps-msg-heading" class="table-wrapper">
+              <table class="ops-table">
+                <thead>
+                  <tr>
+                    <th>时间</th>
+                    <th>方向 / 类型</th>
+                    <th>CNAPS MesgId</th>
+                    <th>收付款行号 (Bank Code)</th>
+                    <th class="num">金额 (CNY)</th>
+                    <th>状态 / 重试次数</th>
+                    <th class="num">操作</th>
+                  </tr>
+                </thead>
+                <tbody id="cnaps-msg-tbody"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- TAB 4: Maker-Checker Approval Queue -->
+      <div role="tabpanel" id="panel-checker" aria-labelledby="tab-checker" hidden>
+        <div class="panel-body">
+          <section aria-labelledby="checker-heading">
+            <div class="section-head">
+              <div>
+                <h2 id="checker-heading" class="section-title">双人复核队列（Maker-Checker）</h2>
+                <p class="section-desc">高危运维操作（人工 N:M 撮合、强制结算）须由复核人审批通过后，加行锁原子落库并自动补发下游回执。</p>
+              </div>
+            </div>
+            <div id="checker-list" style="display:flex;flex-direction:column;gap:10px"></div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Native Slide-Over Detail Drawer (modern-web-guidance: dialog) -->
+  <dialog id="detail-drawer" class="drawer" closedby="any" aria-labelledby="drawer-title">
+    <div class="drawer-head">
+      <div style="min-width:0">
+        <h1 id="drawer-title" class="section-title" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">报文详情</h1>
+        <p id="drawer-subtitle" class="brand-sub mono"></p>
+      </div>
+      <form method="dialog">
+        <button type="submit" value="close" autofocus aria-label="关闭详情抽屉" class="btn btn-sm">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          <span>关闭</span>
+        </button>
+      </form>
+    </div>
+    <div id="drawer-body" class="drawer-body"></div>
+  </dialog>
+
+  <!-- Native Confirmation Modal for Destructive Cancel (modern-web-guidance: dialog) -->
+  <dialog id="cancel-confirm-dialog" class="confirm-modal" aria-labelledby="cancel-dialog-title">
+    <div class="modal-body">
+      <h1 id="cancel-dialog-title" class="section-title">确认撤销所选内部指令？</h1>
+      <p id="cancel-dialog-desc" class="section-desc" style="margin:0"></p>
+    </div>
+    <form method="dialog" class="modal-foot">
+      <button type="submit" value="cancel" autofocus class="btn">保留指令</button>
+      <button type="submit" value="confirm" class="btn btn-danger-ghost">确认撤销并记录审计</button>
+    </form>
+  </dialog>
+
+  <script>
+    const state = {
+      settledBaseCount: 124,
+      statusFilter: 'ALL',
+      selectedIntl: new Set(),
+      selectedExt: new Set(),
+      unmatchedIntl: [
+        {
+          id: 'SI-901', source: 'CashCore', type: 'camt.057', dir: '收款预通知', txId: 'CASH-20261224-0571',
+          amount: 50000000, ccy: 'CNY', cpty: 'ICBC (903100000003)', status: 'OPEN', time: '14:12:08',
+          note: '等待对手行通过 CNAPS 汇入资金',
+          xml: `<?xml version="1.0" encoding="UTF-8"?>\n<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.057.001.06">\n  <NtfctnToRcv>\n    <GrpHdr><MsgId>CASH-20261224-0571</MsgId></GrpHdr>\n    <Ntfctn>\n      <Itm>\n        <Amt Ccy="CNY">50000000.00</Amt>\n        <Dbtr><Nm>ICBC Shanghai</Nm></Dbtr>\n      </Itm>\n    </Ntfctn>\n  </NtfctnToRcv>\n</Document>`
+        },
+        {
+          id: 'SI-902', source: 'SecCore', type: 'sese.023', dir: '债券/回购 DVP', txId: 'SEC-REPO-8821',
+          amount: 20000000, ccy: 'CNY', cpty: 'CCB (901100000001)', status: 'AMBIGUOUS', time: '14:35:19',
+          note: '命中 2 笔同日同金额 hvps.141，已挂起等待人工核对债券代码消歧',
+          xml: `<?xml version="1.0" encoding="UTF-8"?>\n<Document xmlns="urn:iso:std:iso:20022:tech:xsd:sese.023.001.09">\n  <SctiesSttlmTxInstr>\n    <TxId>SEC-REPO-8821</TxId>\n    <SttlmAmt><Amt Ccy="CNY">20000000.00</Amt></SttlmAmt>\n    <SttlmDt><Dt>2026-12-24</Dt></SttlmDt>\n  </SctiesSttlmTxInstr>\n</Document>`
+        },
+        {
+          id: 'SI-903', source: 'CashCore', type: 'pacs.009', dir: '纯资金付款', txId: 'CASH-MM-4410',
+          amount: 10000000, ccy: 'CNY', cpty: 'BOC (904100000004)', status: 'DISPATCHED', time: '15:40:02',
+          cnapsMesgId: '20261224A9F21088',
+          note: '已转 hvps.112 发出至 CNAPS，等待 saps.604 回执（禁止本地撤单）',
+          xml: `<?xml version="1.0" encoding="UTF-8"?>\n<Document xmlns="urn:iso:std:iso:20022:tech:xsd:pacs.009.001.08">\n  <FICdtTrf>\n    <GrpHdr><MsgId>CASH-MM-4410</MsgId></GrpHdr>\n    <CdtTrfTxInf>\n      <PmtId><TxId>CASH-MM-4410</TxId></PmtId>\n      <IntrBkSttlmAmt Ccy="CNY">10000000.00</IntrBkSttlmAmt>\n    </CdtTrfTxInf>\n  </FICdtTrf>\n</Document>`
+        },
+        {
+          id: 'SI-904', source: 'CashCore', type: 'camt.057', dir: '收款预通知', txId: 'CASH-SPLIT-301',
+          amount: 30000000, ccy: 'CNY', cpty: 'ABC (902100000002)', status: 'OPEN', time: '15:46:11',
+          note: '对手方拆分两笔打款（20M + 10M），可勾选右侧两笔体验 1:2 人工撮合',
+          xml: `<?xml version="1.0" encoding="UTF-8"?>\n<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.057.001.06">\n  <NtfctnToRcv>\n    <GrpHdr><MsgId>CASH-SPLIT-301</MsgId></GrpHdr>\n    <Ntfctn><Itm><Amt Ccy="CNY">30000000.00</Amt></Itm></Ntfctn>\n  </NtfctnToRcv>\n</Document>`
+        }
+      ],
+      unmatchedExt: [
+        {
+          id: 'EN-501', type: 'hvps.112', dir: 'IN 来账', mesgId: '20261224CNAPS8801',
+          amount: 50000000, ccy: 'CNY', bankCode: '903100000003 → BANK_CN', status: 'OPEN', time: '14:28:40',
+          note: 'ICBC 汇入头寸（已按收付款行号识别为来账方向）',
+          raw: `{H:02903100000003  HVPSHVPS          HVPS20261224142840hvps.112.001.01     20261224CNAPS8801   }\n<?xml version="1.0" encoding="UTF-8"?>\n<Document>\n  <FinInstnCdtTrf>\n    <GrpHdr><MsgId>20261224CNAPS8801</MsgId></GrpHdr>\n    <CdtTrfTxInf><IntrBkSttlmAmt Ccy="CNY">50000000.00</IntrBkSttlmAmt></CdtTrfTxInf>\n  </FinInstnCdtTrf>\n</Document>`
+        },
+        {
+          id: 'EN-502', type: 'hvps.141', dir: 'IN DVP 通知', mesgId: '20261224DVP0021',
+          amount: 20000000, ccy: 'CNY', bankCode: 'CCDC DVP → BANK_CN', status: 'AMBIGUOUS', time: '14:35:21',
+          note: '候选 #1（与 EN-503 同日同金额，债券参考号 BOND-240011）',
+          raw: `{H:02CCDC          HVPSHVPS          HVPS20261224143521hvps.141.001.01     20261224DVP0021     }\n<?xml version="1.0" encoding="UTF-8"?>\n<Document>\n  <DVPNotification>\n    <MsgId>20261224DVP0021</MsgId>\n    <Amt Ccy="CNY">20000000.00</Amt>\n    <Ref>BOND-240011</Ref>\n  </DVPNotification>\n</Document>`
+        },
+        {
+          id: 'EN-503', type: 'hvps.141', dir: 'IN DVP 通知', mesgId: '20261224DVP0022',
+          amount: 20000000, ccy: 'CNY', bankCode: 'CCDC DVP → BANK_CN', status: 'AMBIGUOUS', time: '14:35:25',
+          note: '候选 #2（与 EN-502 同日同金额，债券参考号 BOND-240018）',
+          raw: `{H:02CCDC          HVPSHVPS          HVPS20261224143525hvps.141.001.01     20261224DVP0022     }\n<?xml version="1.0" encoding="UTF-8"?>\n<Document>\n  <DVPNotification>\n    <MsgId>20261224DVP0022</MsgId>\n    <Amt Ccy="CNY">20000000.00</Amt>\n    <Ref>BOND-240018</Ref>\n  </DVPNotification>\n</Document>`
+        },
+        {
+          id: 'EN-504', type: 'hvps.112', dir: 'IN 来账', mesgId: '20261224CNAPS9101',
+          amount: 20000000, ccy: 'CNY', bankCode: '902100000002 → BANK_CN', status: 'OPEN', time: '15:48:05',
+          note: 'ABC 拆单来账第 1 笔（20,000,000.00）',
+          raw: `{H:02902100000002  HVPSHVPS          HVPS20261224154805hvps.112.001.01     20261224CNAPS9101   }\n<Document><Amt Ccy="CNY">20000000.00</Amt></Document>`
+        },
+        {
+          id: 'EN-505', type: 'hvps.112', dir: 'IN 来账', mesgId: '20261224CNAPS9102',
+          amount: 10000000, ccy: 'CNY', bankCode: '902100000002 → BANK_CN', status: 'OPEN', time: '15:48:33',
+          note: 'ABC 拆单来账第 2 笔（10,000,000.00）',
+          raw: `{H:02902100000002  HVPSHVPS          HVPS20261224154833hvps.112.001.01     20261224CNAPS9102   }\n<Document><Amt Ccy="CNY">10000000.00</Amt></Document>`
+        }
+      ],
+      matchedPairs: [
+        {
+          matchId: 'M-1021', mode: 'Auto', ratio: '1:1',
+          intlLabel: 'SecCore sese.023 (SEC-BND-7710)', extLabel: 'CNAPS hvps.141 (20261224DVP0009)',
+          amount: 30000000, fbType: 'sese.025 (Confirmed)', fbStatus: 'SENT', time: '13:45:10',
+          audit: 'DVP 撮合策略自动匹配（含 pg_advisory_xact_lock 并发保护）'
+        },
+        {
+          matchId: 'M-1020', mode: 'Auto', ratio: '1:1',
+          intlLabel: 'CashCore pacs.009 (CASH-MM-4302)', extLabel: 'CNAPS saps.604 (ACSC)',
+          amount: 15000000, fbType: 'pacs.002 (ACSC)', fbStatus: 'SENT', time: '14:02:18',
+          audit: '依固化 cnaps_mesg_id=20261224F1092231 精确匹配原付款单'
+        },
+        {
+          matchId: 'M-1019', mode: 'Manual', ratio: '1:1',
+          intlLabel: 'CashCore camt.057 (CASH-RCV-3911)', extLabel: 'CNAPS hvps.112 (20261224CNAPS7704)',
+          amount: 80000000, fbType: 'camt.059 (RCVD)', fbStatus: 'FAILED', time: '15:10:44',
+          audit: 'Maker: ops_maker / Checker: ops_checker；Outbox 达 10 次重试上限，支持原号重放'
+        },
+        {
+          matchId: 'M-1018', mode: 'Auto', ratio: '1:1',
+          intlLabel: 'SecCore sese.023 (SEC-REPO-7650)', extLabel: 'CNAPS hvps.141 (20261224DVP0003)',
+          amount: 45000000, fbType: 'sese.025 (Confirmed)', fbStatus: 'SENT', time: '11:20:09',
+          audit: '自动撮合并推送 General Ledger 记总账'
+        }
+      ],
+      internalMessages: [
+        { time: '15:46:11', source: 'CashCore', type: 'camt.057.001.06', id: 'CASH-SPLIT-301', amount: 30000000, status: 'PROCESSED', detail: '已生成 SettlementInstruction (OPEN)' },
+        { time: '15:40:02', source: 'CashCore', type: 'pacs.009.001.08', id: 'CASH-MM-4410', amount: 10000000, status: 'PROCESSED', detail: '已转 hvps.112 并通过 Outbox 发出' },
+        { time: '15:22:18', source: 'CashCore', type: 'pacs.009.001.08', id: 'CASH-MM-4405', amount: 5000000, status: 'REJECTED', detail: '缺少对手行 Bank Code → 独立事务已回 pacs.002 (RJCT)' },
+        { time: '14:35:19', source: 'SecCore', type: 'sese.023.001.09', id: 'SEC-REPO-8821', amount: 20000000, status: 'PROCESSED', detail: '多候选歧义挂起 (AMBIGUOUS)' },
+        { time: '14:12:08', source: 'CashCore', type: 'camt.057.001.06', id: 'CASH-20261224-0571', amount: 50000000, status: 'PROCESSED', detail: '收款预通知等待匹配' },
+        { time: '13:58:01', source: 'SecCore', type: 'UNKNOWN', id: 'UNPARSED', amount: null, status: 'FAILED', detail: 'XML 截断毒丸报文 → 已落异常表告警并 Ack 跳过' }
+      ],
+      cnapsMessages: [
+        { time: '15:48:33', dir: 'IN', type: 'hvps.112.001.01', mesgId: '20261224CNAPS9102', banks: '902100000002 → BANK_CN', amount: 10000000, status: 'OPEN', retries: 0 },
+        { time: '15:48:05', dir: 'IN', type: 'hvps.112.001.01', mesgId: '20261224CNAPS9101', banks: '902100000002 → BANK_CN', amount: 20000000, status: 'OPEN', retries: 0 },
+        { time: '15:40:03', dir: 'OUT', type: 'hvps.112.001.01', mesgId: '20261224A9F21088', banks: 'BANK_CN → 904100000004', amount: 10000000, status: 'SENT', retries: 0 },
+        { time: '15:11:02', dir: 'OUT', type: 'hvps.111.001.01', mesgId: '20261224B7C00319', banks: 'BANK_CN → 905100000005', amount: 2500000, status: 'FAILED', retries: 10 },
+        { time: '14:35:21', dir: 'IN', type: 'hvps.141.001.01', mesgId: '20261224DVP0021', banks: 'CCDC DVP → BANK_CN', amount: 20000000, status: 'AMBIGUOUS', retries: 0 },
+        { time: '14:28:40', dir: 'IN', type: 'hvps.112.001.01', mesgId: '20261224CNAPS8801', banks: '903100000003 → BANK_CN', amount: 50000000, status: 'OPEN', retries: 0 },
+        { time: '14:02:18', dir: 'IN', type: 'saps.604.001.01', mesgId: '20261224SAPS4401', banks: 'PBOC SAPS → BANK_CN', amount: 15000000, status: 'SETTLED', retries: 0 }
+      ],
+      checkerQueue: [
+        {
+          reqId: 'MC-201', action: 'FORCE_SETTLE', maker: 'ops_maker', time: '15:30:12',
+          summary: '强制结算 SecCore sese.023 (SEC-BND-7602) · 金额 12,000,000.00 CNY',
+          reason: '外部 SHCH 线下应急清算已完成，已核对银行回单编号 SHCH-20261224-08',
+          intlIds: [], extIds: [], amount: 12000000, fbType: 'sese.025 (Confirmed)',
+          intlLabel: 'SecCore sese.023 (SEC-BND-7602)', extLabel: '线下回单 SHCH-20261224-08'
+        }
+      ]
+    };
+
+    const fmtAmt = (n) => n == null ? '-' : Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+    function highlightRaw(raw) {
+      return esc(raw)
+        .replace(/^(\{H:[^\n]+\})/m, '<span class="xml-hdr">$1</span>')
+        .replace(/(&lt;\/?[A-Za-z0-9:_-]+)/g, '<span class="xml-tag">$1</span>')
+        .replace(/\b([A-Za-z0-9:_-]+)=(&quot;[^&]*&quot;|"[^"]*")/g, '<span class="xml-attr">$1</span>=$2');
+    }
+
+    function badge(status) {
+      const cls = {
+        SETTLED: 'b-success', SENT: 'b-success', PROCESSED: 'b-success',
+        OPEN: 'b-warning', PENDING: 'b-warning',
+        DISPATCHED: 'b-info',
+        AMBIGUOUS: 'b-danger', REJECTED: 'b-danger', FAILED: 'b-danger'
+      }[status] || 'b-info';
+      return `<span class="badge mono ${cls}">${status}</span>`;
+    }
+
+    function showToast(msg, isError = false) {
+      const bar = document.getElementById('toast-bar');
+      document.getElementById('toast-text').textContent = msg;
+      bar.className = `toast ${isError ? 'is-error' : ''}`;
+      clearTimeout(bar._timer);
+      bar._timer = setTimeout(() => bar.classList.add('hidden'), 4800);
+    }
+
+    function renderEmpty(title, desc, showReset) {
+      return `<div class="empty-state">
+        <svg class="icon" style="width:22px;height:22px;opacity:0.6" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 12h6"/></svg>
+        <strong>${title}</strong>
+        <span>${desc}</span>
+        ${showReset ? `<button type="button" data-reset-filters="1" class="btn btn-sm">重置筛选条件</button>` : ''}
+      </div>`;
+    }
+
+    function renderAll() {
+      const q = document.getElementById('global-search').value.trim().toLowerCase();
+      const sf = state.statusFilter;
+
+      // Metrics
+      document.getElementById('kpi-settled').textContent = state.settledBaseCount + state.matchedPairs.length;
+      document.getElementById('kpi-open').textContent = state.unmatchedIntl.length;
+      const alerts = state.unmatchedIntl.filter(x => x.status === 'AMBIGUOUS').length +
+        state.matchedPairs.filter(x => x.fbStatus === 'FAILED').length +
+        state.cnapsMessages.filter(x => x.status === 'FAILED').length;
+      document.getElementById('kpi-alert').textContent = alerts;
+      document.getElementById('kpi-checker').textContent = state.checkerQueue.length;
+      document.getElementById('badge-checker-top').textContent = state.checkerQueue.length;
+      document.getElementById('badge-checker-tab').textContent = state.checkerQueue.length;
+
+      // Filter chip states
+      document.querySelectorAll('[data-status-filter]').forEach(btn => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.statusFilter === sf));
+      });
+
+      // Left Pane
+      const intlRows = state.unmatchedIntl.filter(m =>
+        (sf === 'ALL' || m.status === sf) &&
+        (!q || `${m.id} ${m.source} ${m.type} ${m.txId} ${m.cpty} ${m.amount} ${m.status}`.toLowerCase().includes(q))
+      );
+      document.getElementById('count-intl-open').textContent = `${intlRows.length} 条`;
+      document.getElementById('intl-open-list').innerHTML = intlRows.length ? intlRows.map(m => {
+        const ck = state.selectedIntl.has(m.id);
+        return `<div class="instr-row ${ck ? 'is-selected' : ''}">
+          <input type="checkbox" class="instr-check" data-intl-id="${m.id}" ${ck ? 'checked' : ''} aria-label="勾选内部指令 ${m.txId}" />
+          <div class="instr-content">
+            <div class="instr-top">
+              <div class="instr-id-group">
+                <span class="src-tag mono">${m.source}</span>
+                <span class="msg-type mono">${m.type}</span>
+                <span class="msg-dir">${m.dir}</span>
+              </div>
+              <span class="amount mono">${fmtAmt(m.amount)} ${m.ccy}</span>
+            </div>
+            <div class="instr-meta">
+              <span class="mono">${m.txId} · ${m.cpty}</span>
+              <span style="display:inline-flex;align-items:center;gap:8px">
+                ${badge(m.status)}
+                <button type="button" class="link-btn" data-inspect="intl:${m.id}">查看原文</button>
+              </span>
+            </div>
+            <div class="instr-note">${m.note}</div>
+          </div>
+        </div>`;
+      }).join('') : renderEmpty('当前筛选下无待匹配内部指令', '你可以清空检索词或切回「全部」查看全部未终态单据。', Boolean(q || sf !== 'ALL'));
+
+      // Right Pane
+      const extRows = state.unmatchedExt.filter(m =>
+        (sf === 'ALL' || sf === 'DISPATCHED' || m.status === sf) &&
+        (!q || `${m.id} ${m.type} ${m.mesgId} ${m.bankCode} ${m.amount} ${m.status}`.toLowerCase().includes(q))
+      );
+      document.getElementById('count-ext-open').textContent = `${extRows.length} 条`;
+      document.getElementById('ext-open-list').innerHTML = extRows.length ? extRows.map(m => {
+        const ck = state.selectedExt.has(m.id);
+        return `<div class="instr-row ${ck ? 'is-selected' : ''}">
+          <input type="checkbox" class="instr-check" data-ext-id="${m.id}" ${ck ? 'checked' : ''} aria-label="勾选外部流水 ${m.mesgId}" />
+          <div class="instr-content">
+            <div class="instr-top">
+              <div class="instr-id-group">
+                <span class="src-tag mono">${m.type}</span>
+                <span class="msg-dir">${m.dir}</span>
+              </div>
+              <span class="amount mono">${fmtAmt(m.amount)} ${m.ccy}</span>
+            </div>
+            <div class="instr-meta">
+              <span class="mono">${m.mesgId} · ${m.bankCode}</span>
+              <span style="display:inline-flex;align-items:center;gap:8px">
+                ${badge(m.status)}
+                <button type="button" class="link-btn" data-inspect="ext:${m.id}">查看原文</button>
+              </span>
+            </div>
+            <div class="instr-note">${m.note}</div>
+          </div>
+        </div>`;
+      }).join('') : renderEmpty('当前筛选下无待匹配外部流水', '外部 CNAPS 流水到达后将实时显示在此栏。', Boolean(q || sf !== 'ALL'));
+
+      // Reconciliation Totals & Guardrails
+      const selI = state.unmatchedIntl.filter(x => state.selectedIntl.has(x.id));
+      const selE = state.unmatchedExt.filter(x => state.selectedExt.has(x.id));
+      const sumI = selI.reduce((a, b) => a + b.amount, 0);
+      const sumE = selE.reduce((a, b) => a + b.amount, 0);
+      const diff = sumI - sumE;
+      const hasDispatched = selI.some(x => x.status === 'DISPATCHED');
+
+      document.getElementById('sel-intl-cnt').textContent = selI.length;
+      document.getElementById('sel-ext-cnt').textContent = selE.length;
+      document.getElementById('sel-intl-sum').textContent = fmtAmt(sumI);
+      document.getElementById('sel-ext-sum').textContent = fmtAmt(sumE);
+      const diffEl = document.getElementById('sel-diff');
+      diffEl.classList.remove('recon-diff-ok', 'recon-diff-err');
+      if (selI.length && selE.length) {
+        diffEl.textContent = diff === 0 ? '0.00 (可提交)' : `${fmtAmt(diff)} (差额未平)`;
+        diffEl.classList.add(diff === 0 ? 'recon-diff-ok' : 'recon-diff-err');
+      } else {
+        diffEl.textContent = fmtAmt(diff);
+      }
+
+      document.getElementById('btn-manual-match').disabled = !(selI.length > 0 && selE.length > 0 && diff === 0);
+      document.getElementById('btn-force-settle').disabled = !(selI.length > 0 && selE.length === 0);
+      document.getElementById('btn-cancel-instr').disabled = !(selI.length > 0 && selE.length === 0 && !hasDispatched);
+      document.getElementById('cancel-guard-hint').classList.toggle('hidden', !hasDispatched);
+
+      // Matched Pairs Table
+      const matched = state.matchedPairs.filter(m =>
+        !q || `${m.matchId} ${m.intlLabel} ${m.extLabel} ${m.fbType} ${m.amount}`.toLowerCase().includes(q)
+      );
+      document.getElementById('matched-count-label').textContent = `显示 ${matched.length} 组`;
+      document.getElementById('matched-tbody').innerHTML = matched.length ? matched.map(m => `
+        <tr>
+          <th class="mono">
+            <div>${m.matchId}</div>
+            <div style="font-weight:400;color:var(--fg-muted)">${m.mode} · ${m.ratio} · ${m.time}</div>
+          </th>
+          <td data-label="内部核心指令" class="mono">${m.intlLabel}</td>
+          <td data-label="外部 CNAPS 流水" class="mono">${m.extLabel}</td>
+          <td data-label="金额 (CNY)" class="mono num">${fmtAmt(m.amount)}</td>
+          <td data-label="下游回执">
+            <span class="mono" style="margin-right:6px">${m.fbType}</span>${badge(m.fbStatus)}
+          </td>
+          <td data-label="操作" class="num">
+            ${m.fbStatus === 'FAILED' ? `<button type="button" class="btn btn-sm btn-danger-ghost" style="margin-right:6px" data-replay-fb="${m.matchId}">原号重放</button>` : ''}
+            <button type="button" class="link-btn" data-inspect="match:${m.matchId}">详情</button>
+          </td>
+        </tr>`).join('') : `<tr><td colspan="6">${renderEmpty('没有匹配的终态记录', '尝试缩短或清空搜索关键词。', Boolean(q))}</td></tr>`;
+
+      // Tab 2: Internal Inbound Messages
+      const srcF = document.getElementById('filter-intl-source').value;
+      const imsgs = state.internalMessages.filter(m =>
+        (srcF === 'ALL' || m.source === srcF) &&
+        (!q || `${m.source} ${m.type} ${m.id} ${m.detail}`.toLowerCase().includes(q))
+      );
+      document.getElementById('internal-msg-tbody').innerHTML = imsgs.length ? imsgs.map((m, i) => `
+        <tr>
+          <th class="mono">${m.time}</th>
+          <td data-label="来源 / 类型" class="mono">${m.source} · ${m.type}</td>
+          <td data-label="BizMsgId / TxId" class="mono">${m.id}</td>
+          <td data-label="金额 (CNY)" class="mono num">${fmtAmt(m.amount)}</td>
+          <td data-label="状态">${badge(m.status)} <span style="color:var(--fg-muted);margin-left:6px">${m.detail}</span></td>
+          <td data-label="原文" class="num"><button type="button" class="link-btn" data-inspect="imsg:${i}">查看 XML</button></td>
+        </tr>`).join('') : `<tr><td colspan="6">${renderEmpty('无符合条件的入站报文', '切换来源下拉或清空搜索关键词。', true)}</td></tr>`;
+
+      // Tab 3: CNAPS External Messages
+      const dirF = document.getElementById('filter-cnaps-dir').value;
+      const cmsgs = state.cnapsMessages.filter(m =>
+        (dirF === 'ALL' || m.dir === dirF) &&
+        (!q || `${m.dir} ${m.type} ${m.mesgId} ${m.banks}`.toLowerCase().includes(q))
+      );
+      document.getElementById('cnaps-msg-tbody').innerHTML = cmsgs.length ? cmsgs.map((m, i) => `
+        <tr>
+          <th class="mono">${m.time}</th>
+          <td data-label="方向 / 类型" class="mono">${m.dir} · ${m.type}</td>
+          <td data-label="CNAPS MesgId" class="mono">${m.mesgId}</td>
+          <td data-label="收付款行号" class="mono">${m.banks}</td>
+          <td data-label="金额 (CNY)" class="mono num">${fmtAmt(m.amount)}</td>
+          <td data-label="状态 / 重试">${badge(m.status)} <span class="mono" style="color:var(--fg-muted);margin-left:6px">retry ${m.retries}</span></td>
+          <td data-label="操作" class="num">
+            ${m.dir === 'OUT' && m.status === 'FAILED' ? `<button type="button" class="btn btn-sm btn-danger-ghost" style="margin-right:6px" data-replay-out="${m.mesgId}">原号重放</button>` : ''}
+            <button type="button" class="link-btn" data-inspect="cmsg:${i}">查看信封</button>
+          </td>
+        </tr>`).join('') : `<tr><td colspan="7">${renderEmpty('无符合条件的 CNAPS 报文', '切换方向筛选或清空搜索关键词。', true)}</td></tr>`;
+
+      // Tab 4: Maker-Checker
+      document.getElementById('checker-list').innerHTML = state.checkerQueue.length ? state.checkerQueue.map(req => `
+        <div class="checker-row">
+          <div class="checker-meta">
+            <div class="checker-head">
+              <strong class="mono">${req.reqId}</strong>
+              ${badge('PENDING')}
+              <span style="color:var(--fg-muted)">发起人 ${req.maker} · ${req.time}</span>
+            </div>
+            <div class="checker-title">${req.summary}</div>
+            <div class="checker-reason">操作说明：${req.reason}</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-shrink:0">
+            <button type="button" class="btn btn-success" data-approve="${req.reqId}">复核批准生效</button>
+            <button type="button" class="btn" data-reject-req="${req.reqId}">驳回</button>
+          </div>
+        </div>`).join('') : renderEmpty('待复核队列已清空', '在「匹配工作台」提交人工撮合或强制结算后，审批单会出现在这里。', false);
+    }
+
+    // Tabs (modern-web-guidance: tabs)
+    const tabs = [...document.querySelectorAll('[role="tab"]')];
+    const panels = [...document.querySelectorAll('[role="tabpanel"]')];
+    function activateTab(target) {
+      tabs.forEach((t, i) => {
+        const active = t === target;
+        t.setAttribute('aria-selected', String(active));
+        panels[i].hidden = !active;
+      });
+      target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+    tabs.forEach((t, i) => {
+      t.addEventListener('click', () => activateTab(t));
+      t.addEventListener('keydown', (e) => {
+        let next = null;
+        if (e.key === 'ArrowRight') next = tabs[(i + 1) % tabs.length];
+        if (e.key === 'ArrowLeft') next = tabs[(i - 1 + tabs.length) % tabs.length];
+        if (e.key === 'Home') next = tabs[0];
+        if (e.key === 'End') next = tabs[tabs.length - 1];
+        if (next) { e.preventDefault(); next.focus(); activateTab(next); }
+      });
+    });
+
+    // Native <dialog> + closedby fallback (modern-web-guidance: dialog)
+    const drawer = document.getElementById('detail-drawer');
+    const cancelDialog = document.getElementById('cancel-confirm-dialog');
+    drawer.addEventListener('close', () => { drawer.returnValue = ''; });
+
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      const outside = (e, d) => {
+        const r = d.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      let downOut = false;
+      drawer.addEventListener('pointerdown', (e) => { downOut = outside(e, drawer); });
+      drawer.addEventListener('pointerup', (e) => { if (downOut && outside(e, drawer)) drawer.close(); });
+    }
+
+    function openDrawer(title, sub, kv, timeline, raw) {
+      document.getElementById('drawer-title').textContent = title;
+      document.getElementById('drawer-subtitle').textContent = sub;
+      document.getElementById('drawer-body').innerHTML = `
+        <div class="kv-grid">
+          ${kv.map(([k, v]) => `<div><div class="kv-label">${k}</div><div class="kv-val mono">${v}</div></div>`).join('')}
+        </div>
+        <div>
+          <div style="font-weight:650;margin-bottom:8px">状态流转与审计轨迹</div>
+          <ol class="timeline">${timeline.map(s => `<li>${s}</li>`).join('')}</ol>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <strong>原始报文 Payload</strong>
+            <button type="button" id="btn-copy-raw" class="btn btn-sm">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span>复制原文</span>
+            </button>
+          </div>
+          <pre class="raw-box mono">${highlightRaw(raw)}</pre>
+        </div>`;
+      const copyBtn = document.getElementById('btn-copy-raw');
+      copyBtn.addEventListener('click', () => {
+        navigator.clipboard?.writeText(raw);
+        copyBtn.querySelector('span').textContent = '已复制';
+        setTimeout(() => { copyBtn.querySelector('span').textContent = '复制原文'; }, 1800);
+      });
+      drawer.showModal();
+    }
+
+    // Event Delegation
+    document.addEventListener('change', (e) => {
+      if (e.target.dataset.intlId) {
+        e.target.checked ? state.selectedIntl.add(e.target.dataset.intlId) : state.selectedIntl.delete(e.target.dataset.intlId);
+        renderAll();
+      } else if (e.target.dataset.extId) {
+        e.target.checked ? state.selectedExt.add(e.target.dataset.extId) : state.selectedExt.delete(e.target.dataset.extId);
+        renderAll();
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      const kpi = e.target.closest('[data-kpi]');
+      if (kpi) {
+        const k = kpi.dataset.kpi;
+        if (k === 'checker') activateTab(document.getElementById('tab-checker'));
+        else {
+          activateTab(document.getElementById('tab-workbench'));
+          state.statusFilter = (k === 'alert') ? 'AMBIGUOUS' : 'ALL';
+          if (k === 'alert') showToast('已筛选 AMBIGUOUS 歧义项；另有 1 笔回执 FAILED 与 1 笔往账 Outbox FAILED 可原号重放。');
+        }
+        renderAll();
+        return;
+      }
+
+      const sfBtn = e.target.closest('[data-status-filter]');
+      if (sfBtn) {
+        state.statusFilter = sfBtn.dataset.statusFilter;
+        renderAll();
+        return;
+      }
+
+      if (e.target.closest('[data-reset-filters]')) {
+        document.getElementById('global-search').value = '';
+        document.getElementById('filter-intl-source').value = 'ALL';
+        document.getElementById('filter-cnaps-dir').value = 'ALL';
+        state.statusFilter = 'ALL';
+        renderAll();
+        return;
+      }
+
+      if (e.target.dataset.inspect) {
+        const [kind, key] = e.target.dataset.inspect.split(':');
+        if (kind === 'intl') {
+          const m = state.unmatchedIntl.find(x => x.id === key);
+          openDrawer(`${m.source} · ${m.type}`, m.txId, [
+            ['方向与状态', `${m.dir} / ${m.status}`],
+            ['清算金额', `${fmtAmt(m.amount)} ${m.ccy}`],
+            ['对手行', m.cpty],
+            ['CNAPS MesgId', m.cnapsMesgId || '待匹配外部流水']
+          ], [`${m.time} 收到 ${m.source} 入站报文并按唯一索引幂等落库`, `当前状态：${m.status}（${m.note}）`], m.xml);
+        } else if (kind === 'ext') {
+          const m = state.unmatchedExt.find(x => x.id === key);
+          openDrawer(`CNAPS · ${m.type}`, m.mesgId, [
+            ['方向与状态', `${m.dir} / ${m.status}`],
+            ['清算金额', `${fmtAmt(m.amount)} ${m.ccy}`],
+            ['收付款行号', m.bankCode],
+            ['接收时间', m.time]
+          ], [`${m.time} CNAPS Kafka 收到外部报文（byte[] 定长头校验通过）`, `当前状态：${m.status}（${m.note}）`], m.raw);
+        } else if (kind === 'match') {
+          const m = state.matchedPairs.find(x => x.matchId === key);
+          openDrawer(`匹配记录 · ${m.matchId}`, `${m.mode} (${m.ratio})`, [
+            ['内部核心指令', m.intlLabel],
+            ['外部 CNAPS 流水', m.extLabel],
+            ['匹配金额', `${fmtAmt(m.amount)} CNY`],
+            ['下游回执状态', `${m.fbType} · ${m.fbStatus}`]
+          ], [`${m.time} 双边结算指令原子更新为 SETTLED`, m.audit], `<Feedback matchId="${m.matchId}" type="${m.fbType}" status="${m.fbStatus}" amount="${m.amount}" />`);
+        } else if (kind === 'imsg') {
+          const m = state.internalMessages[Number(key)];
+          openDrawer(`入站报文 · ${m.type}`, m.id, [
+            ['来源系统', m.source], ['处理状态', m.status], ['金额', fmtAmt(m.amount)], ['接收时间', m.time]
+          ], [`${m.time} 收到入站报文`, m.detail], `<RawPayload source="${m.source}" msgId="${m.id}" status="${m.status}">${m.detail}</RawPayload>`);
+        } else if (kind === 'cmsg') {
+          const m = state.cnapsMessages[Number(key)];
+          openDrawer(`CNAPS ${m.dir} · ${m.type}`, m.mesgId, [
+            ['方向', m.dir], ['状态与重试', `${m.status} (retry ${m.retries})`], ['收付款行号', m.banks], ['金额', fmtAmt(m.amount)]
+          ], [`${m.time} ${m.dir === 'OUT' ? 'Outbox 中继携带固化 MesgId 投递' : 'CNAPS 网关推送入站'}`],
+          `{H:02${m.banks.slice(0,12).padEnd(14,' ')}HVPSHVPS          HVPS20261224${m.time.replaceAll(':','')}${m.type.padEnd(20,' ')}${m.mesgId.padEnd(20,' ')}}\n<Document><MsgId>${m.mesgId}</MsgId><Amt Ccy="CNY">${m.amount}</Amt></Document>`);
+        }
+        return;
+      }
+
+      if (e.target.dataset.replayFb) {
+        const m = state.matchedPairs.find(x => x.matchId === e.target.dataset.replayFb);
+        if (m) {
+          m.fbStatus = 'SENT';
+          m.audit += '；已原号重放并获 Broker 确认落盘';
+          showToast(`回执 ${m.fbType} (${m.matchId}) 已按原 MsgId 重放成功。`);
+          renderAll();
+        }
+        return;
+      }
+
+      if (e.target.dataset.replayOut) {
+        const m = state.cnapsMessages.find(x => x.mesgId === e.target.dataset.replayOut);
+        if (m) {
+          m.status = 'SENT';
+          showToast(`往账 Outbox ${m.mesgId} 已严格保持原 CNAPS MesgId 重发成功。`);
+          renderAll();
+        }
+        return;
+      }
+
+      if (e.target.dataset.approve) {
+        const idx = state.checkerQueue.findIndex(x => x.reqId === e.target.dataset.approve);
+        if (idx >= 0) {
+          const req = state.checkerQueue.splice(idx, 1)[0];
+          state.unmatchedIntl = state.unmatchedIntl.filter(x => !req.intlIds.includes(x.id));
+          state.unmatchedExt = state.unmatchedExt.filter(x => !req.extIds.includes(x.id));
+          state.matchedPairs.unshift({
+            matchId: `M-${1022 + state.matchedPairs.length}`,
+            mode: 'Manual',
+            ratio: req.intlIds.length ? `${req.intlIds.length}:${req.extIds.length}` : 'Force',
+            intlLabel: req.intlLabel,
+            extLabel: req.extLabel,
+            amount: req.amount,
+            fbType: req.fbType,
+            fbStatus: 'SENT',
+            time: new Date().toTimeString().slice(0, 8),
+            audit: `Maker: ${req.maker} / Checker: ops_checker；按序加 FOR UPDATE 行锁落库并自动触发 ${req.fbType}`
+          });
+          showToast(`复核通过 (${req.reqId})：已落库 SETTLED 并自动触发回执 ${req.fbType}。`);
+          renderAll();
+        }
+        return;
+      }
+
+      if (e.target.dataset.rejectReq) {
+        state.checkerQueue = state.checkerQueue.filter(x => x.reqId !== e.target.dataset.rejectReq);
+        showToast(`已驳回复核请求 ${e.target.dataset.rejectReq}，原指令状态未变动。`, true);
+        renderAll();
+      }
+    });
+
+    document.getElementById('toast-close').addEventListener('click', () => document.getElementById('toast-bar').classList.add('hidden'));
+    document.getElementById('btn-clear-sel').addEventListener('click', () => { state.selectedIntl.clear(); state.selectedExt.clear(); renderAll(); });
+
+    document.getElementById('btn-manual-match').addEventListener('click', () => {
+      const intls = state.unmatchedIntl.filter(m => state.selectedIntl.has(m.id));
+      const exts = state.unmatchedExt.filter(m => state.selectedExt.has(m.id));
+      const amt = intls.reduce((s, x) => s + x.amount, 0);
+      const fb = intls[0].source === 'SecCore' ? 'sese.025 (Confirmed)' : 'camt.059 (RCVD)';
+      state.checkerQueue.unshift({
+        reqId: `MC-${202 + state.checkerQueue.length}`,
+        action: 'MANUAL_MATCH',
+        maker: 'ops_maker',
+        time: new Date().toTimeString().slice(0, 8),
+        summary: `人工 ${intls.length}:${exts.length} 撮合 · 金额 ${fmtAmt(amt)} CNY`,
+        reason: `${intls.map(x => x.txId).join(' + ')} ↔ ${exts.map(x => x.mesgId).join(' + ')}`,
+        intlIds: intls.map(x => x.id),
+        extIds: exts.map(x => x.id),
+        amount: amt,
+        fbType: fb,
+        intlLabel: intls.map(x => `${x.source} ${x.type} (${x.txId})`).join(' + '),
+        extLabel: exts.map(x => `${x.type} (${x.mesgId})`).join(' + ')
+      });
+      state.selectedIntl.clear();
+      state.selectedExt.clear();
+      showToast('已提交人工撮合申请，请切到「待复核队列」体验双人复核审批生效。');
+      renderAll();
+    });
+
+    document.getElementById('btn-force-settle').addEventListener('click', () => {
+      const intls = state.unmatchedIntl.filter(m => state.selectedIntl.has(m.id));
+      const amt = intls.reduce((s, x) => s + x.amount, 0);
+      state.checkerQueue.unshift({
+        reqId: `MC-${202 + state.checkerQueue.length}`,
+        action: 'FORCE_SETTLE',
+        maker: 'ops_maker',
+        time: new Date().toTimeString().slice(0, 8),
+        summary: `强制结算 ${intls.map(x => x.txId).join(', ')} · ${fmtAmt(amt)} CNY`,
+        reason: '人工核实外部清算已完成，申请强制结单并补发下游回执',
+        intlIds: intls.map(x => x.id),
+        extIds: [],
+        amount: amt,
+        fbType: intls[0].source === 'SecCore' ? 'sese.025 (Confirmed)' : 'pacs.002 (ACSC)',
+        intlLabel: intls.map(x => `${x.source} ${x.type} (${x.txId})`).join(' + '),
+        extLabel: '人工强制结算 (Manual Override)'
+      });
+      state.selectedIntl.clear();
+      showToast('已提交强制结算申请至待复核队列。');
+      renderAll();
+    });
+
+    // Destructive cancel goes through native confirmation modal (safe button autofocused)
+    document.getElementById('btn-cancel-instr').addEventListener('click', () => {
+      const intls = state.unmatchedIntl.filter(m => state.selectedIntl.has(m.id));
+      document.getElementById('cancel-dialog-desc').textContent =
+        `将撤销 ${intls.map(x => `${x.txId} (${fmtAmt(x.amount)} ${x.ccy})`).join('、')}。仅限未动账状态（OPEN / AMBIGUOUS），操作将写入不可篡改审计日志。`;
+      cancelDialog.showModal();
+    });
+
+    cancelDialog.addEventListener('close', () => {
+      const result = cancelDialog.returnValue;
+      cancelDialog.returnValue = '';
+      if (result === 'confirm') {
+        const ids = [...state.selectedIntl];
+        state.unmatchedIntl = state.unmatchedIntl.filter(m => !ids.includes(m.id));
+        state.selectedIntl.clear();
+        showToast(`已撤销内部未动账指令 ${ids.join(', ')}，并写入审计日志。`);
+        renderAll();
+      }
+    });
+
+    document.getElementById('btn-jump-checker').addEventListener('click', () => activateTab(document.getElementById('tab-checker')));
+    document.getElementById('global-search').addEventListener('input', renderAll);
+    document.getElementById('filter-intl-source').addEventListener('change', renderAll);
+    document.getElementById('filter-cnaps-dir').addEventListener('change', renderAll);
+    document.getElementById('btn-theme').addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme');
+      const isDark = cur === 'dark' || (!cur && matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.setAttribute('data-theme', isDark ? 'light' : 'dark');
+    });
+
+    let sec = 58 * 60 + 42;
+    setInterval(() => {
+      sec = Math.max(0, sec - 1);
+      const pad = (n) => String(n).padStart(2, '0');
+      document.getElementById('cutoff-clock').textContent = `${pad(Math.floor(sec / 3600))}:${pad(Math.floor((sec % 3600) / 60))}:${pad(sec % 60)}`;
+    }, 1000);
+
+    renderAll();
+  </script>
+</body>
+</html>
