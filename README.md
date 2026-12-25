@@ -55,7 +55,7 @@ flowchart LR
 | [src/main/java/io/github/iso20022/adapter/](src/main/java/io/github/iso20022/adapter/) | **纯资金往账（`pacs.009 → hvps.112`）** 完整参考实现（两阶段事务拆分、异常三分法、轻量租约 Outbox 中继、优雅停机） |
 | [src/main/resources/application.yml](src/main/resources/application.yml) | Spring Boot 3 / Kafka `MANUAL_IMMEDIATE` / `acks=all` / Graceful Shutdown 推荐配置 |
 | [demo/market-adapter-ops-demo.html](demo/market-adapter-ops-demo.html) | 离线单文件中文运维工作台 UI Demo（双栏 1:1 / N:M 撮合、双人复核、原号重放、XML/信封抽屉） |
-| [demo/clearing-desk-demo.html](demo/clearing-desk-demo.html) | **英文高密度清算工作台 Demo**（全屏分栏、6 字段校验、智能排序、异常归因诊断、不可篡改审计轨迹与键盘流） |
+| [demo/clearing-desk-demo.html](demo/clearing-desk-demo.html) | **英文高密度清算工作台 Demo**（默认上下全宽分栏+可拖拽分隔条、`OPEN/SETTLED/CANCELLED/CLOSED` 状态模型、两阶段 Index Keys / Secondary Fields 匹配分解、内外客制化字段对照、双边 Raw XML 并排高亮与审计日志） |
 
 ---
 

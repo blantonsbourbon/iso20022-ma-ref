@@ -3,267 +3,437 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Settlement Match · Institutional Clearing Desk (ISO 20022 / CNAPS)</title>
+<title>Settlement Match · Post-Trade Clearing Desk (ISO 20022 / CNAPS)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&family=PT+Mono&display=swap" rel="stylesheet">
 <style>
 :root{
-  /* High-density institutional data-grid neutral palette */
-  --chrome:#161e29;
-  --chrome-hover:#232e3f;
-  --chrome-border:#2c394b;
-  --chrome-fg:#e6edf3;
-  --chrome-muted:#9fb0c4;
+  /* High-density institutional light theme tokens */
+  --bg-primary:#ffffff;
+  --bg-secondary:#f6f7f8;
+  --bg-tertiary:#eef0f2;
+  --bg-hover:#eaf3fa;
+  --bg-selected:#d8ebf7;
+  --bg-cursor:#f1f7fc;
 
-  --bg:#ffffff;
-  --surface:#f5f7f9;
-  --surface-alt:#fafbfc;
-  --row-hover:#eef4fb;
-  --row-selected:#e3eefc;
-  --row-cursor:#f0f6ff;
+  --border:#cfd4db;
+  --border-grid:#e4e7ec;
+  --border-strong:#8c95a1;
 
-  --border:#cfd7e0;
-  --border-grid:#e3e8ee;
-  --border-strong:#9fb0c2;
+  --fg-primary:#161616;
+  --fg-secondary:#4c505b;
+  --fg-muted:#666b75;
 
-  --fg:#111924;
-  --fg-sec:#374352;
-  --fg-muted:#546273;
-
-  --accent:#0b5cab;
-  --accent-hover:#084785;
+  --accent:#2670a9;
+  --accent-hover:#1b5989;
+  --accent-active:#15466d;
+  --accent-soft:#eaf3fa;
+  --accent-border:#9dc3e0;
   --accent-fg:#ffffff;
 
-  /* Exception-only semantic signals (silent normal, screaming exceptions) */
-  --ok:#146c38;
-  --ok-bg:#ecf7f0;
-  --warn:#9a4d00;
-  --warn-bg:#fef6e7;
-  --err:#b42318;
-  --err-bg:#fdf0ef;
+  --ok:#008259;
+  --ok-bg:#e6f5ef;
+  --ok-border:#9fd6c0;
 
-  --r:3px;
-  --font-sans:-apple-system,BlinkMacSystemFont,"Segoe UI","Inter","Helvetica Neue",Arial,sans-serif;
-  --font-mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  --warn:#c75300;
+  --warn-bg:#fef3e8;
+  --warn-border:#f2c396;
+
+  --err:#c41f3e;
+  --err-bg:#fdecef;
+  --err-border:#efadb9;
+
+  --neutral-bg:#eef0f2;
+  --neutral-border:#c4cad3;
+
+  --r:2px;
+  --font-sans:"Open Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+  --font-mono:"PT Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   accent-color:var(--accent);
   caret-color:var(--accent);
-  scrollbar-color:#b8c4d1 transparent;
+  scrollbar-color:#b8c0ca transparent;
   scrollbar-width:thin;
 }
-::selection{background:#cfe3fc;color:var(--fg)}
+::selection{background:#cfe5f5;color:var(--fg-primary)}
 *,*::before,*::after{box-sizing:border-box}
-html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--fg);font:12.5px/1.4 var(--font-sans);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+html,body{
+  height:100%;margin:0;overflow:hidden;
+  background:var(--bg-primary);color:var(--fg-primary);
+  font:400 12px/1.35 var(--font-sans);
+  font-variant-numeric:tabular-nums;
+  -webkit-font-smoothing:antialiased;
+}
 button,input,select,textarea{font:inherit;color:inherit}
 button{background:none;border:0;padding:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
-button:disabled{opacity:.4;cursor:not-allowed}
+button:disabled{opacity:.42;cursor:not-allowed}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:-1px}
 .mono{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
 .num{font-family:var(--font-mono);font-variant-numeric:tabular-nums;text-align:right}
 .muted{color:var(--fg-muted)}
 [hidden]{display:none!important}
-.ico{width:14px;height:14px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ico{width:13px;height:13px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
-/* Full-Viewport Edge-to-Edge Desktop Shell */
+/* Full-Viewport App Shell */
 .app{display:flex;flex-direction:column;height:100dvh;width:100vw;overflow:hidden}
 
-/* 1. Slim Dark Institutional App Bar (40px) */
-.appbar{height:40px;flex:none;background:var(--chrome);color:var(--chrome-fg);border-bottom:1px solid var(--chrome-border);display:flex;align-items:center;padding:0 12px;gap:16px}
-.app-brand{display:flex;align-items:center;gap:8px;font-weight:650;font-size:13px;letter-spacing:-.01em;padding-right:12px;border-right:1px solid var(--chrome-border);height:22px}
-.app-brand-tag{font-family:var(--font-mono);font-size:11px;font-weight:600;color:#8ec5fc;letter-spacing:.04em}
+/* 1. Crisp Institutional Light Header (42px) */
+.appbar{
+  height:42px;flex:none;background:var(--bg-primary);
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;padding:0 12px;gap:14px;
+}
+.app-brand{
+  display:flex;align-items:center;gap:8px;
+  font-weight:700;font-size:13px;color:var(--fg-primary);
+  letter-spacing:-.01em;padding-right:14px;
+  border-right:1px solid var(--border);height:24px;
+}
+.brand-bar{width:3px;height:16px;background:var(--accent);border-radius:1px;flex:none}
+.app-brand-tag{
+  font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--accent);background:var(--accent-soft);border:1px solid var(--accent-border);
+  padding:1px 5px;border-radius:var(--r);
+}
 .nav{display:flex;align-items:stretch;height:100%;gap:2px;overflow-x:auto;scrollbar-width:none}
 .nav::-webkit-scrollbar{display:none}
-.nav button{height:100%;padding:0 11px;font-size:12.5px;font-weight:500;color:var(--chrome-muted);position:relative;border-radius:0}
-.nav button:hover{color:var(--chrome-fg);background:var(--chrome-hover)}
-.nav button.active{color:#ffffff;font-weight:600}
-.nav button.active::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:#4da3ff}
-.nav-cnt{font-family:var(--font-mono);font-size:11px;padding:0 5px;line-height:16px;border-radius:2px;background:#2a384b;color:#dce8f7}
-.nav-cnt.alert{background:#7f1d1d;color:#fecaca}
+.nav button{
+  height:100%;padding:0 12px;font-size:12px;font-weight:600;
+  color:var(--fg-secondary);position:relative;border-radius:0;
+}
+.nav button:hover{color:var(--fg-primary);background:var(--bg-secondary)}
+.nav button.active{color:var(--accent);font-weight:700}
+.nav button.active::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--accent)}
+.nav-cnt{
+  font-family:var(--font-mono);font-size:10.5px;font-weight:700;
+  padding:0 5px;line-height:16px;border-radius:var(--r);
+  background:var(--bg-tertiary);color:var(--fg-secondary);
+}
+.nav-cnt.alert{background:var(--err-bg);color:var(--err);border:1px solid var(--err-border)}
 
-.appbar-right{margin-left:auto;display:flex;align-items:center;gap:12px;font-size:12px;color:var(--chrome-muted)}
-.appbar-meta{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-.appbar-meta strong{color:var(--chrome-fg);font-weight:600}
-.cutoff-val{color:#fbbf24;font-weight:650}
-.appbar-sep{width:1px;height:16px;background:var(--chrome-border)}
-.appbar-btn{height:26px;padding:0 8px;border-radius:var(--r);color:var(--chrome-muted);font-size:12px}
-.appbar-btn:hover{background:var(--chrome-hover);color:var(--chrome-fg)}
+.appbar-right{margin-left:auto;display:flex;align-items:center;gap:12px;font-size:11.5px;color:var(--fg-secondary)}
+.appbar-meta{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.appbar-meta strong{color:var(--fg-primary);font-weight:700}
+.cutoff-val{color:var(--warn);font-weight:700}
+.appbar-sep{width:1px;height:16px;background:var(--border)}
+.appbar-btn{
+  height:24px;padding:0 8px;border-radius:var(--r);
+  border:1px solid var(--border);background:var(--bg-secondary);
+  color:var(--fg-primary);font-size:11.5px;font-weight:600;
+}
+.appbar-btn:hover{background:var(--bg-tertiary);border-color:var(--border-strong)}
 
-/* 2. Compact 34px Status & Quick-Filter Ribbon */
-.ribbon{min-height:34px;flex:none;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:3px 12px;gap:10px;overflow-x:auto;scrollbar-width:none}
+/* 2. Status & Control Ribbon (34px) */
+.ribbon{
+  min-height:34px;flex:none;background:var(--bg-secondary);
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  padding:3px 12px;gap:10px;overflow-x:auto;scrollbar-width:none;
+}
 .ribbon::-webkit-scrollbar{display:none}
 .ribbon-group{display:flex;align-items:center;gap:4px}
-.stat-tab{height:26px;padding:0 9px;border-radius:var(--r);border:1px solid transparent;font-size:12px;color:var(--fg-sec);gap:6px}
-.stat-tab:hover{background:#e7ecf2}
-.stat-tab.active{background:var(--bg);border-color:var(--border-strong);color:var(--fg);font-weight:600}
-.stat-tab .v{font-family:var(--font-mono);font-weight:650;color:var(--fg)}
-.stat-tab .amt{font-family:var(--font-mono);font-size:11.5px;color:var(--fg-muted)}
+.stat-tab{
+  height:26px;padding:0 9px;border-radius:var(--r);
+  border:1px solid transparent;font-size:11.5px;font-weight:600;
+  color:var(--fg-secondary);gap:6px;
+}
+.stat-tab:hover{background:var(--bg-tertiary);color:var(--fg-primary)}
+.stat-tab.active{background:var(--bg-primary);border-color:var(--accent);color:var(--accent);font-weight:700}
+.stat-tab .v{font-family:var(--font-mono);font-weight:700;color:var(--fg-primary)}
+.stat-tab.active .v{color:var(--accent)}
+.stat-tab .amt{font-family:var(--font-mono);font-size:11px;color:var(--fg-muted);font-weight:400}
 .sig-dot{width:6px;height:6px;border-radius:50%;flex:none}
 .sig-warn{background:var(--warn)}
 .sig-err{background:var(--err)}
-.ribbon-hint{font-size:11.5px;color:var(--fg-muted);white-space:nowrap}
+.sig-info{background:var(--accent)}
+.ribbon-right{display:flex;align-items:center;gap:10px}
+.ribbon-hint{font-size:11px;color:var(--fg-muted);white-space:nowrap}
 
-/* 3. Main Edge-to-Edge Workspace */
+/* 3. Main Workspace (Stacked Top-Bottom Default + Side-by-Side Toggle) */
 .main{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
-.split-grids{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);overflow:hidden}
-.grid-pane{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}
-.grid-pane:first-child{border-right:1px solid var(--border)}
+.split-wrap{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.split-wrap.side{flex-direction:row}
+.grid-pane{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;flex:1 1 0}
+.split-wrap.stacked .grid-pane.top-pane{flex:0 0 var(--top-ratio,50%)}
+.split-wrap.side .grid-pane.top-pane{flex:0 0 50%;border-right:1px solid var(--border)}
 
-.grid-toolbar{height:34px;flex:none;background:var(--surface-alt);border-bottom:1px solid var(--border);padding:0 10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
-.grid-title{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:650;color:var(--fg)}
-.grid-count{font-family:var(--font-mono);font-size:11.5px;color:var(--fg-muted);font-weight:500}
+/* Draggable Splitter */
+.splitter{
+  flex:none;height:6px;background:var(--bg-tertiary);
+  border-top:1px solid var(--border);border-bottom:1px solid var(--border);
+  cursor:row-resize;display:flex;align-items:center;justify-content:center;
+  user-select:none;transition:background .12s;
+}
+.splitter:hover,.splitter.dragging{background:var(--accent-soft);border-color:var(--accent)}
+.splitter::after{content:"";width:36px;height:2px;border-radius:1px;background:var(--border-strong)}
+.splitter:hover::after,.splitter.dragging::after{background:var(--accent)}
+.split-wrap.side .splitter{display:none}
+
+.grid-toolbar{
+  height:32px;flex:none;background:var(--bg-secondary);
+  border-bottom:1px solid var(--border);
+  padding:0 10px;display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+.grid-title{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--fg-primary)}
+.pane-badge{
+  font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;
+  padding:1px 5px;border-radius:var(--r);
+  background:var(--bg-tertiary);color:var(--fg-secondary);border:1px solid var(--border);
+}
+.grid-count{font-family:var(--font-mono);font-size:11px;color:var(--fg-muted);font-weight:400}
 .grid-tools{display:flex;align-items:center;gap:6px}
 
 /* Compact 24px Controls */
-.ctrl{height:24px;padding:0 8px;border:1px solid var(--border);border-radius:var(--r);background:var(--bg);font-size:12px;color:var(--fg)}
-.ctrl:hover:not(:disabled){border-color:var(--border-strong)}
-.ctrl-btn{height:24px;padding:0 8px;border:1px solid var(--border);border-radius:var(--r);background:var(--bg);font-size:12px;font-weight:500;color:var(--fg-sec)}
-.ctrl-btn:hover:not(:disabled){background:var(--surface);border-color:var(--border-strong);color:var(--fg)}
-.search-in{width:175px;padding-left:24px;background:var(--bg)}
+.ctrl{
+  height:24px;padding:0 7px;border:1px solid var(--border-strong);
+  border-radius:var(--r);background:var(--bg-primary);
+  font-size:11.5px;color:var(--fg-primary);
+}
+.ctrl:hover:not(:disabled){border-color:var(--accent)}
+.ctrl-btn{
+  height:24px;padding:0 8px;border:1px solid var(--border-strong);
+  border-radius:var(--r);background:var(--bg-primary);
+  font-size:11.5px;font-weight:600;color:var(--fg-primary);
+}
+.ctrl-btn:hover:not(:disabled){background:var(--bg-tertiary);border-color:var(--fg-secondary)}
+.ctrl-btn.active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.search-in{width:170px;padding-left:24px;background:var(--bg-primary)}
 .search-wrap{position:relative;display:inline-flex;align-items:center}
 .search-wrap .ico{position:absolute;left:7px;color:var(--fg-muted);pointer-events:none;width:12px;height:12px}
-.seg{display:inline-flex;border:1px solid var(--border);border-radius:var(--r);overflow:hidden;background:var(--surface)}
-.seg button{height:22px;padding:0 8px;font-size:11.5px;color:var(--fg-sec)}
-.seg button.on{background:var(--bg);color:var(--accent);font-weight:600}
+.seg{display:inline-flex;border:1px solid var(--border-strong);border-radius:var(--r);overflow:hidden;background:var(--bg-secondary)}
+.seg button{height:22px;padding:0 8px;font-size:11px;font-weight:600;color:var(--fg-secondary)}
+.seg button.on{background:var(--accent);color:var(--accent-fg)}
 .seg button+button{border-left:1px solid var(--border)}
 
-/* High-Density Data Grid (30px rows, crisp 1px gridlines) */
-.grid-scroll{flex:1;min-height:0;overflow:auto;background:var(--bg)}
-table.ag{width:100%;border-collapse:separate;border-spacing:0;font-size:12px;white-space:nowrap}
-table.ag thead th{
+/* High-Density Aligned Data Grid (28px rows, crisp 1px gridlines) */
+.grid-scroll{flex:1;min-height:0;overflow:auto;background:var(--bg-primary)}
+table.dg{width:100%;border-collapse:separate;border-spacing:0;font-size:12px;white-space:nowrap}
+table.dg thead th{
   position:sticky;top:0;z-index:2;height:28px;
-  background:var(--surface);color:var(--fg-sec);font-weight:600;font-size:11.5px;
+  background:var(--bg-secondary);color:var(--fg-secondary);
+  font-weight:700;font-size:11px;letter-spacing:.02em;
   padding:0 8px;text-align:left;
-  border-bottom:1px solid var(--border);border-right:1px solid var(--border-grid);
+  border-bottom:1px solid var(--border-strong);border-right:1px solid var(--border-grid);
 }
-table.ag thead th:last-child{border-right:none}
-table.ag thead th.num{text-align:right}
-table.ag tbody td{
-  height:30px;padding:0 8px;
-  border-bottom:1px solid var(--border-grid);border-right:1px solid #f0f3f7;
-  vertical-align:middle;color:var(--fg);
+table.dg thead th:last-child{border-right:none}
+table.dg thead th.num{text-align:right}
+table.dg thead th.key-col{background:#eef4f9;color:var(--accent-hover)}
+.key-pip{
+  display:inline-block;font-size:9px;font-weight:700;letter-spacing:.04em;
+  padding:0 3px;margin-left:4px;border-radius:1px;vertical-align:1px;
+  background:var(--accent);color:#fff;
 }
-table.ag tbody td:last-child{border-right:none}
-table.ag tbody tr:nth-child(even) td{background:#fafbfd}
-table.ag tbody tr[data-pick]{cursor:pointer}
-table.ag tbody tr[data-pick]:hover td{background:var(--row-hover)}
-table.ag tbody tr.cursor td{background:var(--row-cursor)}
-table.ag tbody tr.picked td{background:var(--row-selected)}
-table.ag tbody tr.picked td:first-child{box-shadow:inset 2px 0 0 var(--accent)}
-table.ag tbody tr.locked td{color:var(--fg-muted);background:#f7f8fa}
-table.ag tbody tr.row-warn td{background:#fffdf7}
-table.ag tbody tr.row-warn.picked td{background:var(--row-selected)}
+table.dg tbody td{
+  height:28px;padding:0 8px;
+  border-bottom:1px solid var(--border-grid);border-right:1px solid #f0f2f5;
+  vertical-align:middle;color:var(--fg-primary);
+}
+table.dg tbody td:last-child{border-right:none}
+table.dg tbody tr:nth-child(even) td{background:#fafbfc}
+table.dg tbody tr[data-pick]{cursor:pointer}
+table.dg tbody tr[data-pick]:hover td{background:var(--bg-hover)}
+table.dg tbody tr.cursor td{background:var(--bg-cursor)}
+table.dg tbody tr.picked td{background:var(--bg-selected)}
+table.dg tbody tr.picked td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+table.dg tbody tr.locked td{color:var(--fg-muted);background:#f6f7f8}
+table.dg tbody tr.row-multi td{background:#fffaf4}
+table.dg tbody tr.row-multi.picked td{background:var(--bg-selected)}
+table.dg tbody td.cell-diff{background:var(--err-bg)!important;color:var(--err);font-weight:700}
 
 .chk-col{width:28px;text-align:center;padding:0 4px!important}
 input[type=checkbox]{width:14px;height:14px;margin:0;cursor:pointer;vertical-align:middle}
-.id-link{font-family:var(--font-mono);font-size:12px;font-weight:600;color:var(--fg);text-underline-offset:2px}
-.id-link:hover{color:var(--accent);text-decoration:underline}
+.id-link{font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--accent);text-underline-offset:2px}
+.id-link:hover{color:var(--accent-hover);text-decoration:underline}
 
-/* Silent Normal + Screaming Exception Statuses */
-.st{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:500}
-.st-silent{color:var(--fg-sec)}
-.st-muted{color:var(--fg-muted)}
-.st-ok{color:var(--ok);font-weight:600}
-.st-info{color:var(--accent);font-weight:600}
-.st-warn{color:var(--warn);background:var(--warn-bg);padding:1px 6px;border-radius:2px;font-weight:600}
-.st-err{color:var(--err);background:var(--err-bg);padding:1px 6px;border-radius:2px;font-weight:600}
+/* Crisp Semantic Badges */
+.st{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;line-height:1.2}
+.st-pill{padding:2px 6px;border-radius:var(--r);border:1px solid transparent}
+.st-open{color:var(--accent);background:var(--accent-soft);border-color:var(--accent-border)}
+.st-settled{color:var(--ok);background:var(--ok-bg);border-color:var(--ok-border)}
+.st-closed{color:var(--fg-secondary);background:var(--neutral-bg);border-color:var(--neutral-border)}
+.st-cancelled{color:var(--err);background:var(--err-bg);border-color:var(--err-border)}
+.st-warn{color:var(--warn);background:var(--warn-bg);border-color:var(--warn-border)}
+.st-err{color:var(--err);background:var(--err-bg);border-color:var(--err-border)}
+.st-ok{color:var(--ok);background:var(--ok-bg);border-color:var(--ok-border)}
+.st-muted{color:var(--fg-muted);font-weight:600}
+.flag-chip{
+  display:inline-flex;align-items:center;gap:3px;
+  font-size:10.5px;font-weight:600;padding:1px 5px;border-radius:var(--r);
+  margin-left:5px;border:1px solid transparent;
+}
+.flag-warn{color:var(--warn);background:var(--warn-bg);border-color:var(--warn-border)}
+.flag-lock{color:var(--fg-secondary);background:var(--bg-tertiary);border-color:var(--border)}
 
-/* 4. Docked Bottom Inspector: Field Diff (left) + Live Message Preview (right) */
-.dock{flex:none;height:192px;border-top:1px solid var(--border-strong);background:var(--bg);display:grid;grid-template-columns:minmax(0,1.45fr) minmax(300px,1fr);overflow:hidden}
-.dock-panel{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}
-.dock-panel:first-child{border-right:1px solid var(--border)}
-.dock-head{height:28px;flex:none;background:var(--surface);border-bottom:1px solid var(--border);padding:0 10px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;font-weight:650;color:var(--fg-sec)}
+/* 4. Collapsible Bottom Inspector (Match Breakdown / Custom Fields / Dual Raw / Audit) */
+.dock{
+  flex:none;height:212px;border-top:2px solid var(--border-strong);
+  background:var(--bg-primary);display:flex;flex-direction:column;overflow:hidden;
+}
+.dock.collapsed{height:30px}
+.dock-head{
+  height:30px;flex:none;background:var(--bg-secondary);
+  border-bottom:1px solid var(--border);padding:0 10px;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+}
 .dock-tabs{display:inline-flex;align-items:center;gap:2px;height:100%}
-.dock-tab{height:100%;padding:0 8px;font-size:11.5px;font-weight:500;color:var(--fg-muted);position:relative}
-.dock-tab:hover{color:var(--fg)}
-.dock-tab.on{color:var(--accent);font-weight:650}
+.dock-tab{
+  height:100%;padding:0 10px;font-size:11.5px;font-weight:600;
+  color:var(--fg-secondary);position:relative;
+}
+.dock-tab:hover{color:var(--fg-primary);background:var(--bg-tertiary)}
+.dock-tab.on{color:var(--accent);font-weight:700}
 .dock-tab.on::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--accent)}
-.dock-body{flex:1;min-height:0;overflow:auto;padding:8px 10px}
+.dock-meta{display:flex;align-items:center;gap:8px;font-size:11.5px}
+.dock-body{flex:1;min-height:0;overflow:auto;padding:8px 12px}
+
+/* Stage 1 & Stage 2 Match Breakdown */
+.mb-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px;align-items:start}
+.mb-card{border:1px solid var(--border);border-radius:var(--r);overflow:hidden;background:var(--bg-primary)}
+.mb-head{
+  padding:5px 9px;background:var(--bg-secondary);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  font-size:11px;font-weight:700;color:var(--fg-secondary);text-transform:uppercase;letter-spacing:.03em;
+}
+table.diff-tbl{width:100%;border-collapse:collapse;font-size:11.5px;table-layout:fixed}
+table.diff-tbl th{
+  background:var(--bg-secondary);color:var(--fg-secondary);
+  font-weight:700;font-size:11px;padding:4px 8px;
+  border-bottom:1px solid var(--border);border-right:1px solid var(--border-grid);
+  text-align:left;white-space:nowrap;
+}
+table.diff-tbl th:last-child,table.diff-tbl td:last-child{border-right:none}
+table.diff-tbl td{
+  padding:5px 8px;border-bottom:1px solid var(--border-grid);border-right:1px solid var(--border-grid);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+table.diff-tbl tr:last-child td{border-bottom:none}
+table.diff-tbl td.src-cell{font-weight:700;color:var(--fg-secondary);width:94px;background:var(--bg-secondary)}
+table.diff-tbl td.ok{background:var(--ok-bg);color:var(--ok);font-weight:600}
+table.diff-tbl td.bad{background:var(--err-bg);color:var(--err);font-weight:700}
+.mb-banner{
+  padding:6px 10px;border-top:1px solid var(--border-grid);background:var(--bg-secondary);
+  display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11.5px;color:var(--fg-secondary);
+}
+
+/* Custom Fields Asymmetric Split */
+.custom-split{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.kv-tbl{width:100%;border-collapse:collapse;font-size:11.5px}
+.kv-tbl td{padding:4px 8px;border-bottom:1px solid var(--border-grid);vertical-align:top}
+.kv-tbl tr:last-child td{border-bottom:none}
+.kv-tbl td.k{width:38%;color:var(--fg-muted);font-weight:600;background:var(--bg-secondary)}
+.kv-tbl td.v{font-family:var(--font-mono);color:var(--fg-primary);word-break:break-all}
+
+/* Side-by-Side Raw Message Viewer */
+.raw-split{display:grid;grid-template-columns:1fr 1fr;gap:10px;height:100%}
+.raw-pane{display:flex;flex-direction:column;min-width:0;border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.raw-pane-head{
+  padding:4px 8px;background:var(--bg-secondary);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;gap:6px;
+  font-size:11px;font-weight:700;color:var(--fg-secondary);
+}
+pre.xml-box{
+  margin:0;padding:8px 10px;flex:1;min-height:110px;
+  background:#161c24;color:#d6e0ea;
+  font:11.5px/1.48 var(--font-mono);overflow:auto;white-space:pre;
+}
+.xml-tag{color:#79c0ff}
+.xml-attr{color:#f0c674}
+.xml-hdr{color:#6ee7b7;font-weight:700}
+mark.hl{background:#f59e0b;color:#111;padding:0 2px;border-radius:1px;font-weight:700}
+
+/* Audit mini table */
 .audit-mini{width:100%;border-collapse:collapse;font-size:11.5px}
 .audit-mini td{padding:4px 6px;border-bottom:1px solid var(--border-grid);vertical-align:top}
 .audit-mini tr:last-child td{border-bottom:none}
-.ev-code{font-family:var(--font-mono);font-size:11px;font-weight:600;color:var(--fg-sec)}
+.ev-code{font-family:var(--font-mono);font-size:11px;font-weight:700;color:var(--fg-secondary)}
 .ev-code.warn{color:var(--warn)}
 .ev-code.err{color:var(--err)}
 .ev-code.ok{color:var(--ok)}
-.diag-box{display:flex;flex-direction:column;gap:8px;font-size:12px}
-.diag-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.diag-reason{padding:8px 10px;border-radius:var(--r);background:var(--surface);border:1px solid var(--border-grid);color:var(--fg-sec);line-height:1.5}
-.diag-reason.warn{background:var(--warn-bg);border-color:#f3d299;color:var(--warn)}
-.diag-reason.err{background:var(--err-bg);border-color:#f0c2be;color:var(--err)}
-.diag-action{font-size:11.5px;color:var(--fg-muted)}
-details.raw-fold{border:1px solid var(--border);border-radius:var(--r);background:var(--surface-alt)}
-details.raw-fold summary{padding:8px 12px;cursor:pointer;font-size:12px;font-weight:600;color:var(--fg-sec);display:flex;align-items:center;justify-content:space-between;list-style:none;user-select:none}
-details.raw-fold summary::-webkit-details-marker{display:none}
-details.raw-fold summary:hover{background:var(--surface);color:var(--fg)}
-details.raw-fold[open] summary{border-bottom:1px solid var(--border)}
-.raw-fold-body{padding:10px 12px;display:flex;flex-direction:column;gap:8px}
 
-table.diff-tbl{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}
-table.diff-tbl th{background:var(--surface-alt);color:var(--fg-muted);font-weight:600;font-size:11.5px;padding:5px 8px;border:1px solid var(--border-grid);text-align:left;white-space:nowrap}
-table.diff-tbl td{padding:6px 8px;border:1px solid var(--border-grid);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-table.diff-tbl td.src-cell{font-weight:600;color:var(--fg-sec);width:96px;background:var(--surface-alt)}
-table.diff-tbl td.bad{background:var(--err-bg);color:var(--err);font-weight:600}
-
-.preview-kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px;margin-bottom:8px;font-size:11.5px}
-.preview-kv span{display:block;color:var(--fg-muted);font-size:11px}
-.preview-kv strong{display:block;color:var(--fg);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-pre.xml-mini{margin:0;padding:8px 10px;background:#151d28;color:#d2e4e0;border-radius:var(--r);font:11.5px/1.5 var(--font-mono);overflow:auto;white-space:pre}
-.xml-tag{color:#7dd3fc}
-.xml-attr{color:#fcd34d}
-.xml-hdr{color:#6ee7b7;font-weight:600}
-
-/* 5. Slim 42px Action Footer */
-.footbar{height:42px;flex:none;background:var(--surface);border-top:1px solid var(--border);padding:0 12px;display:flex;align-items:center;justify-content:space-between;gap:14px}
-.foot-totals{display:flex;align-items:center;gap:14px;font-size:12px;color:var(--fg-sec)}
-.foot-totals strong{font-family:var(--font-mono);font-size:13px;font-weight:700;color:var(--fg)}
+/* 5. Action Footer (40px) */
+.footbar{
+  height:40px;flex:none;background:var(--bg-secondary);
+  border-top:1px solid var(--border-strong);
+  padding:0 12px;display:flex;align-items:center;justify-content:space-between;gap:14px;
+}
+.foot-totals{display:flex;align-items:center;gap:14px;font-size:12px;color:var(--fg-secondary)}
+.foot-totals strong{font-family:var(--font-mono);font-size:12.5px;font-weight:700;color:var(--fg-primary)}
 .foot-totals .diff-ok{color:var(--ok)}
 .foot-totals .diff-err{color:var(--err)}
 .foot-sep{width:1px;height:16px;background:var(--border)}
-.foot-actions{display:flex;align-items:center;gap:8px}
-.btn{height:28px;padding:0 12px;border-radius:var(--r);border:1px solid var(--border-strong);background:var(--bg);color:var(--fg);font-size:12px;font-weight:550}
-.btn:hover:not(:disabled){background:#edf1f5}
-.btn-primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.foot-actions{display:flex;align-items:center;gap:6px}
+.btn{
+  height:28px;padding:0 12px;border-radius:var(--r);
+  border:1px solid var(--border-strong);background:var(--bg-primary);
+  color:var(--fg-primary);font-size:12px;font-weight:600;
+}
+.btn:hover:not(:disabled){background:var(--bg-tertiary)}
+.btn-neutral{background:#e7eaef;border-color:#c4cad3;color:var(--fg-primary)}
+.btn-neutral:hover:not(:disabled){background:#d9dee6}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:700}
 .btn-primary:hover:not(:disabled){background:var(--accent-hover);border-color:var(--accent-hover)}
-.btn-danger{color:var(--err);border-color:#e5a9a4;background:var(--err-bg)}
-.btn-danger:hover:not(:disabled){border-color:var(--err)}
-.btn-ok{background:var(--ok);border-color:var(--ok);color:#ffffff;font-weight:600}
-.btn-ghost{border-color:transparent;background:transparent;color:var(--fg-sec)}
-.btn-ghost:hover:not(:disabled){background:#e6ebf1;color:var(--fg)}
+.btn-danger{color:var(--err);border-color:var(--err-border);background:var(--err-bg)}
+.btn-danger:hover:not(:disabled){border-color:var(--err);background:#fbdce2}
+.btn-ok{background:var(--ok);border-color:var(--ok);color:#ffffff;font-weight:700}
+.btn-ghost{border-color:transparent;background:transparent;color:var(--fg-secondary)}
+.btn-ghost:hover:not(:disabled){background:var(--bg-tertiary);color:var(--fg-primary)}
 
-/* Secondary Full-Screen List Pages */
+/* Full-screen Secondary Pages */
 .list-view{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
-.empty-cell{padding:28px 12px!important;text-align:center;color:var(--fg-muted)}
+.empty-cell{padding:24px 12px!important;text-align:center;color:var(--fg-muted)}
 
 /* Native <dialog> Modals & Drawer */
-dialog{border:0;padding:0;border-radius:4px;background:var(--bg);color:var(--fg);width:min(94%,680px);max-height:88dvh;box-shadow:0 16px 40px rgb(0 0 0 / 0.22)}
-dialog.wide{width:min(95%,960px)}
-dialog.drawer{margin:0 0 0 auto;height:100dvh;max-height:100dvh;width:min(95%,560px);border-radius:0}
+dialog{
+  border:1px solid var(--border-strong);padding:0;border-radius:var(--r);
+  background:var(--bg-primary);color:var(--fg-primary);
+  width:min(94%,740px);max-height:88dvh;
+  box-shadow:0 14px 36px rgb(15 23 42 / 0.22);
+}
+dialog.wide{width:min(95%,980px)}
+dialog.drawer{margin:0 0 0 auto;height:100dvh;max-height:100dvh;width:min(95%,620px);border-radius:0;border-right:none;border-top:none;border-bottom:none}
 dialog[open]{display:flex;flex-direction:column}
 dialog:modal{overscroll-behavior:contain}
-dialog::backdrop{background:rgb(15 23 42 / 0.45);overflow:hidden;overscroll-behavior:contain}
-.dlg-head{padding:12px 16px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none}
-.dlg-head h2{margin:0;font-size:13.5px;font-weight:650}
-.dlg-body{padding:16px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:14px}
-.dlg-foot{padding:10px 16px;background:var(--surface);border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px;flex:none}
-.field-group{display:grid;gap:5px;font-size:12px;font-weight:600;color:var(--fg-sec)}
-.field-input{width:100%;padding:7px 9px;border:1px solid var(--border-strong);border-radius:var(--r);background:var(--bg);font-weight:400;color:var(--fg)}
-textarea.field-input{min-height:68px;resize:vertical}
-.banner{padding:9px 12px;border-radius:var(--r);font-size:12px;display:flex;align-items:center;gap:8px}
-.banner-warn{background:var(--warn-bg);color:var(--warn)}
-.banner-err{background:var(--err-bg);color:var(--err)}
-.kv-box{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 14px;padding:12px;background:var(--surface);border-radius:var(--r)}
-.kv-box small{display:block;color:var(--fg-muted);font-size:11px;margin-bottom:2px}
-.kv-box strong{font-size:12.5px}
+dialog::backdrop{background:rgb(22 28 36 / 0.45);overflow:hidden;overscroll-behavior:contain}
+.dlg-head{
+  padding:11px 16px;background:var(--bg-secondary);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none;
+}
+.dlg-head h2{margin:0;font-size:13px;font-weight:700}
+.dlg-body{padding:14px 16px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:12px}
+.dlg-foot{
+  padding:10px 16px;background:var(--bg-secondary);border-top:1px solid var(--border);
+  display:flex;justify-content:flex-end;gap:8px;flex:none;
+}
+.field-group{display:grid;gap:4px;font-size:11.5px;font-weight:700;color:var(--fg-secondary)}
+.field-input{
+  width:100%;padding:6px 8px;border:1px solid var(--border-strong);
+  border-radius:var(--r);background:var(--bg-primary);font-weight:400;color:var(--fg-primary);
+}
+textarea.field-input{min-height:64px;resize:vertical}
+.banner{padding:8px 11px;border-radius:var(--r);border:1px solid transparent;font-size:12px;display:flex;align-items:center;gap:8px}
+.banner-warn{background:var(--warn-bg);border-color:var(--warn-border);color:var(--warn)}
+.banner-err{background:var(--err-bg);border-color:var(--err-border);color:var(--err)}
+.kv-box{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px 14px;padding:10px 12px;background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--r)}
+.kv-box small{display:block;color:var(--fg-muted);font-size:10.5px;font-weight:600;margin-bottom:2px}
+.kv-box strong{font-size:12px}
 
-#toast{position:fixed;bottom:52px;right:14px;z-index:30;background:var(--chrome);color:#ffffff;padding:9px 14px;border-radius:var(--r);font-size:12px;box-shadow:0 8px 20px rgb(0 0 0 / 0.24);display:flex;align-items:center;gap:12px}
-#toast button{color:#7cc4ff;font-weight:600;text-underline-offset:2px}
+#toast{
+  position:fixed;bottom:50px;right:14px;z-index:30;
+  background:#1c2430;color:#ffffff;padding:8px 14px;border-radius:var(--r);
+  font-size:12px;box-shadow:0 8px 20px rgb(0 0 0 / 0.25);
+  display:flex;align-items:center;gap:12px;border-left:3px solid var(--accent);
+}
+#toast button{color:#7cc4ff;font-weight:700;text-underline-offset:2px}
 #toast button:hover{text-decoration:underline}
 
 @media(max-width:980px){
   html,body{overflow:auto;height:auto}
   .app{height:auto;overflow:visible}
-  .split-grids{grid-template-columns:1fr;overflow:visible}
-  .grid-pane:first-child{border-right:none;border-bottom:1px solid var(--border)}
-  .grid-scroll{max-height:360px}
-  .dock{height:auto;grid-template-columns:1fr}
-  .dock-panel:first-child{border-right:none;border-bottom:1px solid var(--border)}
+  .split-wrap,.split-wrap.side{flex-direction:column;overflow:visible}
+  .split-wrap.stacked .grid-pane.top-pane{flex:none}
+  .grid-scroll{max-height:320px}
+  .dock{height:auto}
+  .mb-grid,.custom-split,.raw-split{grid-template-columns:1fr}
   .footbar{position:sticky;bottom:0;height:auto;padding:8px 12px;flex-wrap:wrap}
   .ribbon-hint,.appbar-meta.optional{display:none}
 }
@@ -272,10 +442,10 @@ textarea.field-input{min-height:68px;resize:vertical}
 </head>
 <body>
 <div class="app">
-  <!-- 1. Slim Dark Institutional App Bar -->
+  <!-- 1. Institutional Light Header -->
   <header class="appbar">
     <div class="app-brand">
-      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="color:#4da3ff"><path d="M4 7h16M4 12h10M4 17h16"/></svg>
+      <span class="brand-bar" aria-hidden="true"></span>
       <span>Settlement Match</span>
       <span class="app-brand-tag">POST-TRADE</span>
     </div>
@@ -290,13 +460,13 @@ textarea.field-input{min-height:68px;resize:vertical}
     </div>
   </header>
 
-  <!-- 2. Compact 34px Status Ribbon -->
+  <!-- 2. Status & Filter Ribbon -->
   <section class="ribbon" id="ribbon" aria-label="Status summary and quick filters"></section>
 
-  <!-- 3. Main Edge-to-Edge Content Area -->
+  <!-- 3. Main Edge-to-Edge Workspace -->
   <main class="main" id="main"></main>
 
-  <!-- 4. Slim Action Footer (Workbench Only) -->
+  <!-- 4. Action Footer (Workbench Only) -->
   <footer class="footbar" id="footbar"></footer>
 </div>
 
@@ -306,64 +476,100 @@ textarea.field-input{min-height:68px;resize:vertical}
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
-const esc = v => String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-const fmt = v => v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const esc = v => String(v ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const fmt = v => Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const fmtM = v => 'CNY ' + (v / 1e6).toFixed(v % 1e6 === 0 ? 0 : 1) + 'M';
 const sum = list => list.reduce((acc,r) => acc + r.amount, 0);
 
 const DAY = '2026-12-24';
-const PAGES = ['Matching Desk','Match History','Messages','Approval Queue','Exceptions','Audit Trail'];
+const PAGES = ['Matching Desk','Match History','All Messages','Approval Queue','Exceptions','Audit Trail'];
 const TYPES = {
   DVP: ['DVP','sese.023','hvps.141'],
   RCV: ['Receive','camt.057','hvps.112'],
   PAY: ['Pay','pacs.009','saps.604']
 };
 const BANKS = {CCB:'CCB',ABC:'ABC',ICBC:'ICBC',BOC:'BOC',CMB:'CMB',CITIC:'CITIC',BOCOM:'BOCOM'};
-const BANK_CODES = {CCB:'901100000001',ABC:'902100000002',ICBC:'903100000003',BOC:'904100000004',CMB:'905100000005',CITIC:'906100000006',BOCOM:'907100000007'};
-const STATUS_LABEL = {open:'Open',amb:'Ambiguous',sent:'Dispatched',pending:'Pending Approval',done:'Settled',cancel:'Cancelled'};
-const STATUS_ORDER = {amb:0,open:1,pending:2,sent:3,done:4,cancel:5};
+const BANK_CODES = {
+  CCB:'901100000001',ABC:'902100000002',ICBC:'903100000003',BOC:'904100000004',
+  CMB:'905100000005',CITIC:'906100000006',BOCOM:'907100000007'
+};
 
-function rec(id,time,kind,bank,amtM,ref='',status='open',date=DAY,rmt=''){
-  return {id,time,kind,bank,bankCode:BANK_CODES[bank]||'',amount:amtM*1e6,ref,rmt,status,date,ccy:'CNY',internal:/^(SEC|CASH)-/.test(id)};
+// Legacy-aligned 4 primary statuses: OPEN | SETTLED | CANCELLED | CLOSED
+// Operational flags (dispatched, locked) are orthogonal attributes on OPEN records.
+const STATUS_CLASS = {OPEN:'st-open',SETTLED:'st-settled',CLOSED:'st-closed',CANCELLED:'st-cancelled'};
+
+function rec(id, time, kind, bank, amtM, ref='', opts={}){
+  const internal = /^(SEC|CASH)-/.test(id);
+  const date = opts.date || DAY;
+  const rmt = opts.rmt || '';
+  const status = opts.status || 'OPEN';
+  const dispatched = !!opts.dispatched;
+  const locked = !!opts.locked;
+  const closeReason = opts.closeReason || '';
+  const custom = internal ? {
+    'MsgDefIdr': TYPES[kind][1] + (kind==='DVP'?'.001.09':kind==='RCV'?'.001.06':'.001.08'),
+    'InstrId': opts.instrId || ('INS-' + id.slice(-4)),
+    'LegalEntity': 'BANK_CN',
+    'Book / Desk': opts.book || (kind==='DVP' ? 'FI-REPO-CN' : 'TREASURY-MM'),
+    'SettlementChannel': kind==='DVP' ? 'CSD_DVP' : 'CNAPS_HVPS',
+    'SplmtryData.TradeRef': opts.tradeRef || ('TRD-261224-' + id.slice(-4)),
+    'RmtInf.Ustrd': rmt || '—'
+  } : {
+    'Header.MesgType': TYPES[kind][2] + '.001.01',
+    'OrigSender': kind==='DVP' ? 'CSD_GATEWAY' : BANK_CODES[bank],
+    'OrigReceiver': 'BANK_CN_HVPS',
+    'ClearingRound': opts.round || 'HVPS-RTGS-T0',
+    'PmtTpCode': kind==='DVP' ? 'DVP01' : kind==='PAY' ? 'SAPS_ACSC' : 'A100',
+    'CNAPS.AddtlInf': opts.addtlInf || rmt || '—',
+    'PBOC.SttlmTime': date + ' ' + time + ' CST'
+  };
+  return {
+    id, time, kind, bank, bankCode: BANK_CODES[bank] || '',
+    amount: amtM * 1e6, ref, rmt, status, date, ccy: 'CNY',
+    internal, dispatched, locked, closeReason, custom
+  };
 }
 
 function seed(){
   const left = [
-    rec('SEC-REPO-8821','14:35:19','DVP','CCB',20,'BOND-240011','amb',DAY,'7D Repo DVP CCDC #240011'),
-    rec('SEC-REPO-8810','14:19:46','DVP','BOC',8,'BOND-240024','amb',DAY,'O/N Repo DVP CCDC #240024'),
-    rec('SEC-BND-7620','15:49:02','DVP','ICBC',32,'BOND-240031','amb',DAY,'Cash Bond Buy #240031'),
-    rec('CASH-RCV-0571','14:12:08','RCV','ICBC',50,'','open',DAY,'MM Placement Maturity ICBC'),
-    rec('CASH-RCV-0588','15:02:11','RCV','ABC',5,'','open',DAY,'MM Funding Tranche A'),
-    rec('CASH-RCV-0592','15:05:18','RCV','ABC',7,'','open',DAY,'MM Funding Tranche B'),
-    rec('CASH-RCV-0595','15:23:33','RCV','CMB',18,'','open',DAY,'Interbank Cash Receipt'),
-    rec('CASH-RCV-0597','15:27:33','RCV','BOCOM',9,'','open',DAY,'Interbank Cash Receipt'),
-    rec('CASH-RCV-0603','15:41:22','RCV','CITIC',16,'','open',DAY,'MM Return Principal'),
-    rec('CASH-RCV-0607','15:42:58','RCV','CCB',15,'','open',DAY,'MM Return Principal'),
-    rec('CASH-SPLIT-301','15:46:11','RCV','ABC',30,'','open',DAY,'Split Expected 20M + 10M'),
-    rec('CASH-RCV-0610','15:47:13','RCV','BOC',40,'','open',DAY,'Expected T0 Credit (Watch T-1)'),
-    rec('SEC-BND-7602','15:29:36','DVP','CMB',12,'BOND-240025','pending',DAY,'SHCH Contingency DVP'),
-    rec('CASH-MM-4410','15:40:02','PAY','BOC',10,'A9F21088','sent',DAY,'O/N MM Borrowing Repayment 1.85%'),
-    rec('CASH-MM-4419','15:50:50','PAY','CITIC',14,'B8F11571','sent',DAY,'7D MM Funding Outbound 1.92%'),
-    rec('CASH-MM-4421','15:57:02','PAY','ICBC',25,'G3S37788','sent',DAY,'Intraday Liquidity Outbound')
+    // Multi-candidate Index Key hits (2 same-key hvps.141 on bottom grid)
+    rec('SEC-REPO-8821','14:35:19','DVP','CCB',20,'BOND-240011',{rmt:'7D Repo DVP CCDC #240011',book:'FI-REPO-01'}),
+    rec('SEC-REPO-8810','14:19:46','DVP','BOC',8,'BOND-240024',{rmt:'O/N Repo DVP CCDC #240024',book:'FI-REPO-01'}),
+    rec('SEC-BND-7620','15:49:02','DVP','ICBC',32,'BOND-240031',{rmt:'Cash Bond Outright #240031',book:'FI-BOND-03'}),
+    // Open Receive with exact 1:1 candidate
+    rec('CASH-RCV-0571','14:12:08','RCV','ICBC',50,'',{rmt:'MM Placement Maturity ICBC'}),
+    rec('CASH-RCV-0595','15:23:33','RCV','CMB',18,'',{rmt:'Interbank Cash Receipt'}),
+    rec('CASH-RCV-0603','15:41:22','RCV','CITIC',16,'',{rmt:'MM Return Principal'}),
+    // Open Receive with 0 Index Key hits (actual external rows are split 20M + 10M -> discover via Relax Keys!)
+    rec('CASH-SPLIT-301','15:46:11','RCV','ABC',30,'',{rmt:'Funding Expected in 2 Tranches (20M+10M)'}),
+    // Open Receive with 0 Index Key hits (external row carries T-1 value date -> discover via Relax Keys!)
+    rec('CASH-RCV-0610','15:47:13','RCV','BOC',40,'',{rmt:'Expected T0 Principal Return'}),
+    // Open Receive awaiting counterparty credit
+    rec('CASH-RCV-0607','15:42:58','RCV','CCB',15,'',{rmt:'MM Return Principal'}),
+    // Open + Locked under pending Maker-Checker Close request
+    rec('SEC-BND-7602','15:29:36','DVP','CMB',12,'BOND-240025',{locked:true,rmt:'SHCH Contingency Offline DVP',book:'FI-BOND-02'}),
+    // Open + Dispatched (outbound hvps.112 sent via Outbox; local Cancel blocked)
+    rec('CASH-MM-4419','15:50:50','PAY','CITIC',14,'B8F11571',{dispatched:true,rmt:'7D MM Outbound Funding'}),
+    rec('CASH-MM-4410','15:40:02','PAY','BOC',10,'A9F21088',{dispatched:true,rmt:'O/N MM Borrowing Repayment'}),
+    rec('CASH-MM-4421','15:57:02','PAY','ICBC',25,'G3S37788',{dispatched:true,rmt:'Intraday Liquidity Outbound'}),
+    // Pre-seeded CLOSED record (administrative / offline close outside auto-match)
+    rec('SEC-BND-7512','11:05:14','DVP','BOCOM',11,'BOND-240008',{status:'CLOSED',closeReason:'Settled via offline CSD contingency receipt SHCH-20261224-02; administratively closed',rmt:'Offline Contingency Settlement'})
   ];
   const right = [
-    rec('DVP0021','14:35:21','DVP','CCB',20,'BOND-240011','open',DAY,'CCDC DVP Ref BOND-240011'),
-    rec('DVP0022','14:35:25','DVP','CCB',20,'BOND-240018','open',DAY,'CCDC DVP Ref BOND-240018'),
-    rec('CNAPS9101','15:48:05','RCV','ABC',20,'','open',DAY,'ABC Credit Part 1/2'),
-    rec('CNAPS9102','15:48:33','RCV','ABC',10,'','open',DAY,'ABC Credit Part 2/2'),
-    rec('CNAPS8801','14:28:40','RCV','ICBC',50,'','open',DAY,'ICBC Treasury Transfer'),
-    rec('CNAPS9103','15:06:33','RCV','ABC',8,'','open',DAY,'ABC Funding Batch 1'),
-    rec('CNAPS9104','15:08:33','RCV','ABC',4,'','open',DAY,'ABC Funding Batch 2'),
-    rec('DVP0028','14:20:04','DVP','BOC',8,'BOND-240024','open',DAY,'CCDC DVP Ref BOND-240024'),
-    rec('DVP0029','14:20:06','DVP','BOC',8,'BOND-240021','open',DAY,'CCDC DVP Ref BOND-240021'),
-    rec('SAPS4409','15:51:12','PAY','CITIC',14,'B8F11571','open',DAY,'PBOC SAPS Clearing ACSC'),
-    rec('CNAPS8810','15:48:05','RCV','CMB',18,'','open',DAY,'CMB Interbank Credit'),
-    rec('CNAPS8811','15:49:22','RCV','BOCOM',9,'','open',DAY,'BOCOM Interbank Credit'),
-    rec('DVP0031','15:49:14','DVP','ICBC',32,'BOND-240031','open',DAY,'CCDC DVP Ref BOND-240031'),
-    rec('DVP0032','15:49:15','DVP','ICBC',32,'BOND-240011','open',DAY,'CCDC DVP Ref BOND-240011'),
-    rec('CNAPS8812','15:55:11','RCV','CITIC',16,'','open',DAY,'CITIC Principal Return'),
-    rec('CNAPS8813','15:56:03','RCV','CCB',15,'','open',DAY,'CCB Principal Return'),
-    rec('CNAPS8814','15:57:03','RCV','BOC',40,'','open','2026-12-23','Late Value Date T-1 Credit')
+    rec('DVP0021','14:35:21','DVP','CCB',20,'BOND-240011',{rmt:'CCDC DVP Ref BOND-240011',addtlInf:'CSD_BATCH=04;ACCT=99012'}),
+    rec('DVP0022','14:35:25','DVP','CCB',20,'BOND-240018',{rmt:'CCDC DVP Ref BOND-240018',addtlInf:'CSD_BATCH=04;ACCT=99018'}),
+    rec('CNAPS8801','14:28:40','RCV','ICBC',50,'',{rmt:'ICBC Treasury Transfer',addtlInf:'HVPS_SEQ=8801;CAT=A100'}),
+    rec('CNAPS9101','15:48:05','RCV','ABC',20,'',{rmt:'ABC Credit Part 1/2',addtlInf:'TRANCHE=1/2;HVPS_SEQ=9101'}),
+    rec('CNAPS9102','15:48:33','RCV','ABC',10,'',{rmt:'ABC Credit Part 2/2',addtlInf:'TRANCHE=2/2;HVPS_SEQ=9102'}),
+    rec('DVP0028','14:20:04','DVP','BOC',8,'BOND-240024',{rmt:'CCDC DVP Ref BOND-240024',addtlInf:'CSD_BATCH=03;ACCT=88420'}),
+    rec('DVP0029','14:20:06','DVP','BOC',8,'BOND-240021',{rmt:'CCDC DVP Ref BOND-240021',addtlInf:'CSD_BATCH=03;ACCT=88421'}),
+    rec('SAPS4409','15:51:12','PAY','CITIC',14,'B8F11571',{rmt:'PBOC SAPS Clearing ACSC',addtlInf:'CLRG_ST=ACSC;ORIG_ID=B8F11571'}),
+    rec('CNAPS8810','15:48:05','RCV','CMB',18,'',{rmt:'CMB Interbank Credit',addtlInf:'HVPS_SEQ=8810;CAT=A100'}),
+    rec('DVP0031','15:49:14','DVP','ICBC',32,'BOND-240031',{rmt:'CCDC DVP Ref BOND-240031',addtlInf:'CSD_BATCH=06;ACCT=77211'}),
+    rec('DVP0032','15:49:15','DVP','ICBC',32,'BOND-240011',{rmt:'CCDC DVP Ref BOND-240011',addtlInf:'CSD_BATCH=06;ACCT=77219'}),
+    rec('CNAPS8812','15:55:11','RCV','CITIC',16,'',{rmt:'CITIC Principal Return',addtlInf:'HVPS_SEQ=8812;CAT=A100'}),
+    rec('CNAPS8813','15:56:03','RCV','CCB',15,'',{rmt:'CCB Principal Return',addtlInf:'HVPS_SEQ=8813;CAT=A100'}),
+    rec('CNAPS8814','15:57:03','RCV','BOC',40,'',{date:'2026-12-23',rmt:'Back-Valued T-1 Credit',addtlInf:'BACK_VAL=20261223;HVPS_SEQ=8814'})
   ];
   const history = [
     ['M-1021','SEC-BND-7710','DVP0009','DVP','CCB',30,'13:45:10','BOND-240022'],
@@ -371,28 +577,30 @@ function seed(){
     ['M-1019','CASH-RCV-3911','CNAPS7704','RCV','ICBC',80,'15:10:44',''],
     ['M-1018','SEC-REPO-7650','DVP0003','DVP','CMB',45,'11:20:09','BOND-240016']
   ].map(([id,intl,ext,kind,bank,amt,time,ref])=>{
-    const a=rec(intl,time,kind,bank,amt,ref,'done');
-    const b=rec(ext,time,kind,bank,amt,ref,'done');
+    const a = rec(intl,time,kind,bank,amt,ref,{status:'SETTLED'});
+    const b = rec(ext,time,kind,bank,amt,ref,{status:'SETTLED'});
     left.push(a); right.push(b);
     const manual = id === 'M-1019';
     return {id,a:[a],b:[b],time,mode:manual?'Manual Match':'Auto Match',maker:manual?'ops.maker':'SYSTEM',checker:manual?'ops.checker':'SYSTEM',failed:manual};
   });
   const pending = [{
-    id:'MC-201',a:[left[12]],b:[],before:['open'],time:'15:30:12',
-    mode:'Force Settle',maker:'ops.maker',reason:'Verified offline contingency settlement receipt from CSD',proof:'SHCH-20261224-08'
+    id:'MC-201',a:[left[9]],b:[],time:'15:30:12',
+    mode:'Close',maker:'ops.maker',
+    reason:'Verified offline contingency settlement receipt from CSD; closing open instruction',
+    proof:'SHCH-20261224-08'
   }];
   const auditLog = [
-    {id:'AUD-1012',time:'15:57:02',cat:'OUTBOX',event:'OUTBOX_DISPATCHED',actor:'SYSTEM',targets:['CASH-MM-4421'],transition:'OUTBOX_PENDING -> DISPATCHED',detail:'Dispatched hvps.112 to CNAPS with immutable cnaps_mesg_id=20261224G3S37788'},
-    {id:'AUD-1011',time:'15:49:15',cat:'MATCH',event:'AMBIGUOUS_FLAGGED',actor:'SYSTEM',targets:['SEC-BND-7620','DVP0031','DVP0032'],transition:'OPEN -> AMBIGUOUS',detail:'2 same-amount hvps.141 candidates detected; auto-match suspended for manual disambiguation'},
-    {id:'AUD-1010',time:'15:40:03',cat:'OUTBOX',event:'OUTBOX_DISPATCHED',actor:'SYSTEM',targets:['CASH-MM-4410'],transition:'OUTBOX_PENDING -> DISPATCHED',detail:'Dispatched hvps.112 to CNAPS with immutable cnaps_mesg_id=20261224A9F21088 (local cancel blocked)'},
-    {id:'AUD-1009',time:'15:30:12',cat:'MAKER',event:'MAKER_SUBMIT',actor:'ops.maker',targets:['SEC-BND-7602','MC-201'],transition:'OPEN -> PENDING',detail:'Submitted Force Settle MC-201 · Proof SHCH-20261224-08 · Verified offline contingency settlement receipt from CSD'},
+    {id:'AUD-1012',time:'15:57:02',cat:'OUTBOX',event:'OUTBOX_DISPATCHED',actor:'SYSTEM',targets:['CASH-MM-4421'],transition:'OPEN -> OPEN (Dispatched)',detail:'Dispatched hvps.112 to CNAPS with immutable cnaps_mesg_id=20261224G3S37788'},
+    {id:'AUD-1011',time:'15:49:15',cat:'MATCH',event:'MULTI_KEY_HIT',actor:'SYSTEM',targets:['SEC-BND-7620','DVP0031','DVP0032'],transition:'OPEN (Auto-Match Skipped)',detail:'2 external hvps.141 records matched Index Keys (DVP, 2026-12-24, CNY, 32M); held for ops selection'},
+    {id:'AUD-1010',time:'15:40:03',cat:'OUTBOX',event:'OUTBOX_DISPATCHED',actor:'SYSTEM',targets:['CASH-MM-4410'],transition:'OPEN -> OPEN (Dispatched)',detail:'Dispatched hvps.112 with immutable cnaps_mesg_id=20261224A9F21088 (local cancel blocked)'},
+    {id:'AUD-1009',time:'15:30:12',cat:'MAKER',event:'MAKER_SUBMIT',actor:'ops.maker',targets:['SEC-BND-7602','MC-201'],transition:'OPEN -> PENDING_CLOSE',detail:'Submitted Close MC-201 · Proof SHCH-20261224-08 · Verified offline contingency settlement receipt'},
     {id:'AUD-1008',time:'15:11:44',cat:'OUTBOX',event:'FEEDBACK_FAILED',actor:'SYSTEM',targets:['M-1019','CASH-RCV-3911'],transition:'PENDING -> FAILED',detail:'Downstream camt.059 (RCVD) exceeded 10 Outbox retries; awaiting manual replay with original MsgId'},
-    {id:'AUD-1007',time:'15:10:44',cat:'CHECKER',event:'CHECKER_APPROVE',actor:'ops.checker',targets:['M-1019','CASH-RCV-3911','CNAPS7704'],transition:'PENDING -> SETTLED',detail:'Approved Manual Match 1:1 (CNY 80,000,000.00) with FOR UPDATE row lock'},
-    {id:'AUD-1006',time:'14:35:25',cat:'MATCH',event:'AMBIGUOUS_FLAGGED',actor:'SYSTEM',targets:['SEC-REPO-8821','DVP0021','DVP0022'],transition:'OPEN -> AMBIGUOUS',detail:'2 same-amount CCB DVP candidates (BOND-240011 vs BOND-240018); held for ops review'},
-    {id:'AUD-1005',time:'14:20:06',cat:'MATCH',event:'AMBIGUOUS_FLAGGED',actor:'SYSTEM',targets:['SEC-REPO-8810','DVP0028','DVP0029'],transition:'OPEN -> AMBIGUOUS',detail:'2 same-amount BOC DVP candidates (BOND-240024 vs BOND-240021); held for ops review'},
-    {id:'AUD-1004',time:'14:02:18',cat:'MATCH',event:'AUTO_MATCHED',actor:'SYSTEM',targets:['M-1020','CASH-MM-4302','SAPS4401'],transition:'DISPATCHED -> SETTLED',detail:'Matched saps.604 (ACSC) via cnaps_mesg_id=F1092231; pacs.002 (ACSC) sent'},
-    {id:'AUD-1003',time:'13:45:10',cat:'MATCH',event:'AUTO_MATCHED',actor:'SYSTEM',targets:['M-1021','SEC-BND-7710','DVP0009'],transition:'OPEN -> SETTLED',detail:'Auto-matched sese.023 <-> hvps.141 (BOND-240022) under pg_advisory_xact_lock; sese.025 sent'},
-    {id:'AUD-1002',time:'11:20:09',cat:'MATCH',event:'AUTO_MATCHED',actor:'SYSTEM',targets:['M-1018','SEC-REPO-7650','DVP0003'],transition:'OPEN -> SETTLED',detail:'Auto-matched sese.023 <-> hvps.141 (BOND-240016); sese.025 sent to General Ledger'},
+    {id:'AUD-1007',time:'15:10:44',cat:'CHECKER',event:'CHECKER_APPROVE',actor:'ops.checker',targets:['M-1019','CASH-RCV-3911','CNAPS7704'],transition:'OPEN -> SETTLED',detail:'Approved Manual Match 1:1 (CNY 80,000,000.00) with FOR UPDATE row lock'},
+    {id:'AUD-1006',time:'14:35:25',cat:'MATCH',event:'MULTI_KEY_HIT',actor:'SYSTEM',targets:['SEC-REPO-8821','DVP0021','DVP0022'],transition:'OPEN (Auto-Match Skipped)',detail:'2 external hvps.141 records matched Index Keys (DVP, 2026-12-24, CNY, 20M)'},
+    {id:'AUD-1005',time:'14:20:06',cat:'MATCH',event:'MULTI_KEY_HIT',actor:'SYSTEM',targets:['SEC-REPO-8810','DVP0028','DVP0029'],transition:'OPEN (Auto-Match Skipped)',detail:'2 external hvps.141 records matched Index Keys (DVP, 2026-12-24, CNY, 8M)'},
+    {id:'AUD-1004',time:'14:02:18',cat:'MATCH',event:'AUTO_MATCHED',actor:'SYSTEM',targets:['M-1020','CASH-MM-4302','SAPS4401'],transition:'OPEN -> SETTLED',detail:'Stage 1+2 matched saps.604 (ACSC) via cnaps_mesg_id=F1092231; pacs.002 (ACSC) sent'},
+    {id:'AUD-1003',time:'13:45:10',cat:'MATCH',event:'AUTO_MATCHED',actor:'SYSTEM',targets:['M-1021','SEC-BND-7710','DVP0009'],transition:'OPEN -> SETTLED',detail:'Stage 1+2 matched sese.023 <-> hvps.141 (BOND-240022) under pg_advisory_xact_lock; sese.025 sent'},
+    {id:'AUD-1002',time:'11:06:10',cat:'CHECKER',event:'CHECKER_CLOSE_APPROVE',actor:'ops.checker',targets:['SEC-BND-7512'],transition:'OPEN -> CLOSED',detail:'Administratively closed SEC-BND-7512 · Proof SHCH-20261224-02'},
     {id:'AUD-1001',time:'09:00:05',cat:'INGEST',event:'DESK_OPEN',actor:'SYSTEM',targets:['HVPS-20261224'],transition:'—',detail:'Settlement day 2026-12-24 initialized; Outbox relay & advisory lock guards active'}
   ];
   return {left,right,history,pending,auditLog};
@@ -401,83 +609,135 @@ function seed(){
 let data = seed();
 let page = 0, serial = 202, matchSeq = 1022, auditSeq = 1013;
 let selA = [data.left[0]], selB = [data.right[0]];
-let focusedRow = data.left[0], focusedPane = 'a', dockTab = 'diag';
-let statusFilter = '', kindFilter = '', auditCat = '', qLeft = '', qRight = '', qList = '', rankMode = true;
+let focusedRow = data.left[0], focusedPane = 'a';
+let dockTab = 'breakdown', dockCollapsed = false, layoutMode = 'stacked';
+let topRatio = 48; // percent height for top pane in stacked mode
+let ribbonFilter = 'open'; // 'open' | 'multi' | 'dispatched' | 'closed' | 'all'
+let kindFilter = '', auditCat = '', qLeft = '', qRight = '', qList = '';
+let rankMode = true, relaxFilter = false, highlightShared = true;
 let activeReqId = '', activeOp = '';
 
-function ageMinutes(timeStr){
-  const [h,m] = timeStr.split(':').map(Number);
-  const nowMin = Math.floor((17*3600 - curSec()) / 60);
-  return Math.max(1, nowMin - (h*60 + m));
+// Two-Stage Matching Engine Definition (Stage 1 Index Keys -> Stage 2 Secondary Fields)
+const INDEX_KEYS = [
+  ['kind','Direction'],
+  ['date','Value Date'],
+  ['ccy','CCY'],
+  ['amount','Amount']
+];
+const SECONDARY_FIELDS = [
+  ['bank','Counterparty'],
+  ['ref','Reference']
+];
+
+const isOpen = r => r.status === 'OPEN';
+const fullId = r => r.internal ? r.id : r.date.replaceAll('-','') + r.id;
+const srcLabel = r => !r.internal ? 'CNAPS' : (r.id.startsWith('SEC-') ? 'SecCore' : 'CashCore');
+const msgCode = r => TYPES[r.kind][r.internal ? 1 : 2];
+const allRows = () => [...data.left, ...data.right];
+const matchText = (r,q) => !q || [fullId(r),srcLabel(r),r.bank,r.bankCode,TYPES[r.kind][0],msgCode(r),r.ref,r.rmt,r.amount,fmt(r.amount).replaceAll(',',''),r.date,r.status].join(' ').toLowerCase().includes(q.trim().replaceAll(',','').toLowerCase());
+
+// Count how many OPEN external records hit Stage 1 Index Keys for a given internal record
+function keyHitsFor(intlRow){
+  if(!intlRow || !intlRow.internal || intlRow.status !== 'OPEN') return [];
+  return data.right.filter(x =>
+    x.status === 'OPEN' && !x.locked &&
+    x.kind === intlRow.kind &&
+    x.date === intlRow.date &&
+    x.ccy === intlRow.ccy &&
+    x.amount === intlRow.amount
+  );
 }
-function fmtAge(timeStr){
-  const mins = ageMinutes(timeStr);
-  return mins >= 60 ? `${Math.floor(mins/60)}h ${mins%60}m` : `${mins}m`;
+
+function isMultiHit(row){
+  return row.internal && row.status === 'OPEN' && !row.locked && keyHitsFor(row).length >= 2;
 }
-function diagnoseRow(row){
-  if(!row) return null;
-  if(row.status === 'amb'){
-    const peers = data.right.filter(x => active(x) && x.kind === row.kind && x.bank === row.bank && x.amount === row.amount);
-    return {
-      tone:'warn', badge:'AMBIGUOUS · Auto-Match Suspended',
-      reason:`Matched ${peers.length} same-amount ${BANKS[row.bank]} ${msgCode(peers[0]||row)} candidates (${peers.map(p=>`${p.id} [${p.ref||'no ref'}]`).join(' vs ')}) on ${row.date}. Auto-match refused blind selection to prevent misallocation.`,
-      action:`Verify Bond Code (${row.ref||'—'}) and Remittance Info, select the exact candidate on the right grid, then submit for Maker-Checker approval.`
-    };
-  }
-  if(row.status === 'sent'){
-    const hasReceipt = data.right.some(x => active(x) && x.kind === 'PAY' && x.ref === row.ref);
-    return {
-      tone: hasReceipt ? '' : 'warn',
-      badge: hasReceipt ? 'RECEIPT ARRIVED · Ready to Match' : 'DISPATCHED · Awaiting PBOC SAPS Receipt',
-      reason: hasReceipt
-        ? `Outbound hvps.112 (cnaps_mesg_id=${row.ref}) has a matching saps.604 receipt in the right grid.`
-        : `Dispatched to CNAPS via Outbox with immutable cnaps_mesg_id=${row.ref}. No saps.604 clearing receipt received yet (Age: ${fmtAge(row.time)}).`,
-      action: hasReceipt
-        ? `Select the matching saps.604 receipt to confirm settlement.`
-        : `Local cancellation is blocked because funds may already be debited at PBOC. Monitor before 17:00 HVPS cut-off or verify with CNAPS gateway.`
-    };
-  }
-  if(row.status === 'pending'){
-    return {
-      tone:'', badge:'LOCKED · Pending Maker-Checker Approval',
-      reason:`Instruction is locked under an open approval request to prevent race conditions with incoming Kafka messages.`,
-      action:`Open the Approval Queue (or click the locked row) to review as ops.checker.`
-    };
-  }
-  if(row.internal && row.kind === 'RCV'){
-    const exact = data.right.filter(x => active(x) && x.kind==='RCV' && x.bank===row.bank && x.amount===row.amount && x.date===row.date);
-    const crossDate = data.right.filter(x => active(x) && x.kind==='RCV' && x.bank===row.bank && x.amount===row.amount && x.date!==row.date);
-    const splits = data.right.filter(x => active(x) && x.kind==='RCV' && x.bank===row.bank && x.amount < row.amount && x.date===row.date);
-    if(crossDate.length) return {
-      tone:'err', badge:'VALUE DATE MISMATCH',
-      reason:`Found same-amount ${BANKS[row.bank]} incoming credit ${crossDate[0].id} (${fmt(crossDate[0].amount)} CNY), but CNAPS value date is ${crossDate[0].date} vs internal ${row.date}.`,
-      action:`Confirm with counterparty/ops whether cross-value-date settlement applies before overriding.`
-    };
-    if(!exact.length && splits.length >= 2) return {
-      tone:'warn', badge:'SPLIT PAYMENT CANDIDATES DETECTED',
-      reason:`No single ${fmt(row.amount)} CNY credit received from ${BANKS[row.bank]}. Found ${splits.length} partial credits (${splits.map(s=>`${s.id} ${fmtM(s.amount)}`).join(' + ')}).`,
-      action:`Multi-select the split CNAPS rows on the right grid to verify zero amount diff and submit a 1:N manual match.`
-    };
-    return {
-      tone:'', badge: exact.length ? 'CANDIDATE AVAILABLE' : 'OPEN · Awaiting Counterparty Credit',
-      reason: exact.length
-        ? `Matching ${BANKS[row.bank]} incoming credit ${exact[0].id} is available on the right grid (Remittance: "${row.rmt || '—'}").`
-        : `Pre-advice camt.057 is open (${fmtAge(row.time)}). No matching hvps.112 credit from ${BANKS[row.bank]} yet.`,
-      action: exact.length ? `Verify counterparty and remittance info, then submit match.` : `Safe to cancel locally if counterparty withdraws instruction before settlement.`
-    };
-  }
-  if(!row.internal && row.date !== DAY){
-    return {
-      tone:'err', badge:'CROSS-VALUE-DATE EXTERNAL CREDIT',
-      reason:`CNAPS message ${row.id} carries value date ${row.date}, differing from current settlement date ${DAY}.`,
-      action:`Investigate back-valued credit before matching against T0 pre-advice.`
-    };
-  }
-  return {
-    tone:'', badge:`${srcLabel(row)} · ${STATUS_LABEL[row.status]}`,
-    reason:`Received at ${row.time} (${fmtAge(row.time)} ago) · Counterparty ${BANKS[row.bank]} (${row.bankCode}) · Remittance: "${row.rmt || '—'}".`,
-    action:`Open Full Detail to inspect complete structured fields, Audit Trail, or collapsed raw XML.`
+
+const exceptions = () => [...data.left.filter(isMultiHit), ...data.history.filter(r => r.failed)];
+
+function fieldVal(rows, key){
+  if(!rows.length) return '—';
+  if(key === 'amount') return fmt(sum(rows));
+  const vals = rows.map(r => key==='bank' ? `${BANKS[r.bank]} (${r.bankCode})` : key==='kind' ? TYPES[r.kind][0] : (r[key] || '—'));
+  return [...new Set(vals)].join(' / ');
+}
+
+function evaluateMatch(intl, ext){
+  const rows = [...intl, ...ext];
+  const ready = !!(intl.length && ext.length);
+
+  const checkDef = ([key, label]) => {
+    let lbl = label;
+    if(key==='ref' && rows.length && rows.every(r=>r.kind==='DVP')) lbl = 'Bond Code';
+    if(key==='ref' && rows.length && rows.every(r=>r.kind==='PAY')) lbl = 'Orig MsgId';
+    const skip = key==='ref' && rows.every(r=>r.kind==='RCV');
+    let ok = rows.every(r => r[key] && r[key] === rows[0][key]);
+    if(key==='amount') ok = sum(intl) === sum(ext);
+    if(key==='ref' && rows.some(r=>r.kind==='PAY')) ok = ok && intl.length===1 && ext.length===1;
+    return {key, label:lbl, skip, ok: ready && (skip || ok)};
   };
+
+  const stage1 = INDEX_KEYS.map(checkDef);
+  const stage2 = SECONDARY_FIELDS.map(checkDef);
+  const all = [...stage1, ...stage2];
+  const s1Ok = ready && stage1.every(c => c.ok);
+  const s2Ok = ready && stage2.every(c => c.ok);
+  return {
+    ready, stage1, stage2, all,
+    s1Ok, s2Ok,
+    s1Passed: stage1.filter(c => c.ok).length,
+    s2Passed: stage2.filter(c => c.ok).length,
+    errors: all.filter(c => !c.ok),
+    valid: ready && s1Ok && s2Ok
+  };
+}
+
+// Objective match stage label for Bottom (External) rows against selected Top (Internal) rows
+function extMatchStage(extRow){
+  if(extRow.locked) return [9,'Pending Approval','st-closed',[]];
+  if(!selA.length) return [5,'—','st-muted',[]];
+  const ev = evaluateMatch(selA, [extRow]);
+  const badKeys = ev.errors.map(e => e.key);
+  if(ev.valid){
+    const multi = selA.length === 1 && keyHitsFor(selA[0]).length >= 2;
+    return [multi ? 0 : 0, multi ? 'Key + Field Exact (Multi)' : 'Key + Field Exact', 'st-ok', []];
+  }
+  if(ev.s1Ok && !ev.s2Ok){
+    const diffNames = ev.stage2.filter(c=>!c.ok).map(c=>c.label).join(', ');
+    return [1, `Key Hit · ${diffNames} Diff`, 'st-warn', badKeys];
+  }
+  // Check if same Counterparty + Direction (useful for splits or cross-date)
+  if(extRow.kind === selA[0].kind && extRow.bank === selA[0].bank && extRow.ccy === selA[0].ccy){
+    if(extRow.date !== selA[0].date && extRow.amount === sum(selA)) return [2,'No Key Hit · Date Diff','st-err',badKeys];
+    if(extRow.date === selA[0].date && extRow.amount < sum(selA)) return [2,'No Key Hit · Partial Amt','st-open',badKeys];
+    return [3,'No Key Hit · Amt/Date Diff','st-muted',badKeys];
+  }
+  return [4,'No Key Hit','st-muted',badKeys];
+}
+
+function buildRaw(row){
+  if(!row) return '';
+  if(row.internal){
+    const c = row.custom;
+    return `<?xml version="1.0" encoding="UTF-8"?>\n<Document xmlns="urn:iso:std:iso:20022:tech:xsd:${c.MsgDefIdr}">\n  <GrpHdr>\n    <MsgId>${row.id}</MsgId>\n    <InstrId>${c.InstrId}</InstrId>\n    <LegalEntity>${c.LegalEntity}</LegalEntity>\n  </GrpHdr>\n  <TxInf>\n    <Dir>${TYPES[row.kind][0]}</Dir>\n    <SttlmDt>${row.date}</SttlmDt>\n    <IntrBkSttlmAmt Ccy="${row.ccy}">${row.amount.toFixed(2)}</IntrBkSttlmAmt>\n    <Cpty BankCode="${row.bankCode}">${BANKS[row.bank]}</Cpty>${row.ref?`\n    <Ref>${row.ref}</Ref>`:''}\n    <RmtInf><Ustrd>${row.rmt||'—'}</Ustrd></RmtInf>\n    <SplmtryData>\n      <Book>${c['Book / Desk']}</Book>\n      <TradeRef>${c['SplmtryData.TradeRef']}</TradeRef>\n      <Channel>${c.SettlementChannel}</Channel>\n    </SplmtryData>\n  </TxInf>\n</Document>`;
+  }
+  const c = row.custom;
+  const hdr = `{H:02${String(c.OrigSender).padEnd(14,' ')}HVPS${String(c.OrigReceiver).padEnd(14,' ')}HVPS${row.date.replaceAll('-','')}${row.time.replaceAll(':','')}${c['Header.MesgType'].padEnd(20,' ')}${fullId(row).padEnd(20,' ')}}\n`;
+  return `${hdr}<?xml version="1.0" encoding="UTF-8"?>\n<Document xmlns="urn:cnaps:std:${c['Header.MesgType']}">\n  <GrpHdr>\n    <MsgId>${fullId(row)}</MsgId>\n    <ClearingRound>${c.ClearingRound}</ClearingRound>\n    <PmtTpCode>${c.PmtTpCode}</PmtTpCode>\n  </GrpHdr>\n  <SttlmInf>\n    <SttlmDt>${row.date}</SttlmDt>\n    <IntrBkSttlmAmt Ccy="${row.ccy}">${row.amount.toFixed(2)}</IntrBkSttlmAmt>\n    <Cpty BankCode="${row.bankCode}">${BANKS[row.bank]}</Cpty>${row.ref?`\n    <Ref>${row.ref}</Ref>`:''}\n    <AddtlInf>${c['CNAPS.AddtlInf']}</AddtlInf>\n  </SttlmInf>\n</Document>`;
+}
+
+function highlightXml(raw, terms=[]){
+  let html = esc(raw)
+    .replace(/^(\{H:[^\n]+\})/m,'<span class="xml-hdr">$1</span>')
+    .replace(/(&lt;\/?[A-Za-z0-9:_-]+)/g,'<span class="xml-tag">$1</span>')
+    .replace(/\b([A-Za-z0-9:_-]+)=(&quot;[^&]*&quot;)/g,'<span class="xml-attr">$1</span>=$2');
+  if(terms.length){
+    const clean = [...new Set(terms.filter(t => t && String(t).length >= 4))];
+    for(const t of clean){
+      const safe = esc(String(t)).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+      html = html.replace(new RegExp(`(?![^<]*>)(${safe})`,'g'),'<mark class="hl">$1</mark>');
+    }
+  }
+  return html;
 }
 
 function recordAudit(cat, event, actor, targets, transition, detail){
@@ -489,100 +749,66 @@ function recordAudit(cat, event, actor, targets, transition, detail){
 }
 
 function rowAudits(ids){
-  const set = new Set(ids);
+  const set = new Set(ids.filter(Boolean));
   return data.auditLog.filter(ev => ev.targets.some(t => set.has(t)));
 }
 
 function evCls(ev){
   if(ev.includes('FAIL') || ev.includes('REJECT') || ev.includes('CANCEL')) return 'err';
-  if(ev.includes('AMBIG') || ev.includes('SUBMIT')) return 'warn';
+  if(ev.includes('MULTI') || ev.includes('SUBMIT') || ev.includes('CLOSE')) return 'warn';
   if(ev.includes('APPROVE') || ev.includes('MATCHED') || ev.includes('REPLAY') || ev.includes('SENT')) return 'ok';
   return '';
 }
 
 function renderAuditMiniTable(events){
-  if(!events.length) return `<div class="muted" style="padding:6px 0">No audit events recorded yet for this item.</div>`;
+  if(!events.length) return `<div class="muted" style="padding:6px 0">No audit events recorded yet for this selection.</div>`;
   return `<table class="audit-mini"><tbody>${events.map(ev=>`<tr>
     <td class="mono muted" style="width:62px">${ev.time}</td>
-    <td style="width:130px"><span class="ev-code ${evCls(ev.event)}">${ev.event}</span></td>
-    <td class="mono muted" style="width:76px">${ev.actor}</td>
+    <td style="width:146px"><span class="ev-code ${evCls(ev.event)}">${ev.event}</span></td>
+    <td class="mono muted" style="width:80px">${ev.actor}</td>
+    <td class="mono muted" style="width:130px">${ev.transition}</td>
     <td>${esc(ev.detail)}</td>
   </tr>`).join('')}</tbody></table>`;
 }
 
-const active = r => !['done','cancel'].includes(r.status);
-const fullId = r => r.internal ? r.id : r.date.replaceAll('-','') + r.id;
-const srcLabel = r => !r.internal ? 'CNAPS' : (r.id.startsWith('SEC-') ? 'SecCore' : 'CashCore');
-const msgCode = r => TYPES[r.kind][r.internal ? 1 : 2];
-const allRows = () => [...data.left, ...data.right];
-const matchText = (r,q) => !q || [fullId(r),srcLabel(r),r.bank,TYPES[r.kind][0],msgCode(r),r.ref,r.amount,fmt(r.amount).replaceAll(',',''),r.time].join(' ').toLowerCase().includes(q.trim().replaceAll(',','').toLowerCase());
-const issues = () => [...data.left.filter(r => r.status === 'amb'), ...data.history.filter(r => r.failed)];
-
-const RULES = [['amount','Amount (CNY)'],['ccy','CCY'],['date','Value Date'],['kind','Direction'],['bank','Counterparty'],['ref','Reference']];
-
-function fieldVal(rows,key){
-  if(!rows.length) return '—';
-  if(key === 'amount') return fmt(sum(rows));
-  const vals = rows.map(r => key === 'bank' ? BANKS[r.bank] : key === 'kind' ? TYPES[r.kind][0] : (r[key] || '—'));
-  return [...new Set(vals)].join(' / ');
-}
-
-function validate(intl,ext){
-  const rows = [...intl, ...ext];
-  const ready = !!(intl.length && ext.length);
-  const checks = RULES.map(([key,label])=>{
-    if(key==='ref' && rows.length && rows.every(r=>r.kind==='DVP')) label='Bond Code';
-    if(key==='ref' && rows.length && rows.every(r=>r.kind==='PAY')) label='Orig MsgId';
-    const skip = key==='ref' && rows.every(r=>r.kind==='RCV');
-    let ok = rows.every(r => r[key] && r[key] === rows[0][key]);
-    if(key==='amount') ok = sum(intl) === sum(ext);
-    if(key==='ref' && rows.some(r=>r.kind==='PAY')) ok = ok && intl.length===1 && ext.length===1;
-    return {key,label,skip,ok:ready && (skip || ok)};
-  });
-  return {ready,checks,errors:checks.filter(c=>!c.ok),valid:ready && checks.every(c=>c.ok)};
-}
-
-function fit(row){
-  if(row.status === 'pending') return [9,'Pending Approval','st-muted'];
-  if(!selA.length) return [5,'—','st-muted'];
-  const v = validate(selA,[row]);
-  if(v.valid) return [0,'Exact Match','st-ok'];
-  const nonAmt = v.errors.find(c => c.key !== 'amount');
-  if(!nonAmt){
-    if(row.amount < sum(selA) && row.kind === 'RCV') return [1,'Split Candidate','st-info'];
-    return [3,'Amount Diff','st-muted'];
+function statusBadge(r){
+  let html = `<span class="st st-pill ${STATUS_CLASS[r.status]||'st-closed'}">${r.status}</span>`;
+  if(r.status === 'OPEN'){
+    if(r.locked) html += `<span class="flag-chip flag-lock">Locked</span>`;
+    else if(r.dispatched) html += `<span class="flag-chip flag-warn">Dispatched</span>`;
+    else if(r.internal){
+      const n = keyHitsFor(r).length;
+      if(n >= 2) html += `<span class="flag-chip flag-warn">${n} Key Hits</span>`;
+    }
   }
-  if(nonAmt.key === 'ref') return [2, row.kind==='DVP' ? 'Bond Mismatch' : 'MsgId Mismatch', 'st-warn'];
-  const map = {kind:'Dir Mismatch',bank:'Cpty Mismatch',date:'Date Mismatch',ccy:'CCY Mismatch'};
-  return [4, map[nonAmt.key] || 'Mismatch', 'st-muted'];
-}
-
-function buildRaw(row){
-  const hdr = row.internal ? '' : `{H:02${(row.bankCode||row.bank).padEnd(14,' ')}HVPSHVPS          HVPS${row.date.replaceAll('-','')}${row.time.replaceAll(':','')}${msgCode(row).padEnd(20,' ')}${fullId(row).padEnd(20,' ')}}\n`;
-  return `${hdr}<Document type="${msgCode(row)}">\n  <MsgId>${fullId(row)}</MsgId>\n  <SttlmDt>${row.date}</SttlmDt>\n  <IntrBkSttlmAmt Ccy="${row.ccy}">${row.amount.toFixed(2)}</IntrBkSttlmAmt>\n  <Cpty BankCode="${row.bankCode}">${row.bank}</Cpty>${row.ref ? `\n  <Ref>${row.ref}</Ref>` : ''}${row.rmt ? `\n  <RmtInf><Ustrd>${row.rmt}</Ustrd></RmtInf>` : ''}\n</Document>`;
-}
-
-function highlightXml(raw){
-  return esc(raw)
-    .replace(/^(\{H:[^\n]+\})/m,'<span class="xml-hdr">$1</span>')
-    .replace(/(&lt;\/?[A-Za-z0-9:_-]+)/g,'<span class="xml-tag">$1</span>')
-    .replace(/\b([A-Za-z0-9:_-]+)=(&quot;[^&]*&quot;)/g,'<span class="xml-attr">$1</span>=$2');
-}
-
-function statusCell(r){
-  if(r.status === 'amb') return `<span class="st st-warn">Ambiguous</span>`;
-  if(r.status === 'pending') return `<span class="st st-muted">Pending (Locked)</span>`;
-  return `<span class="st st-silent">${STATUS_LABEL[r.status]}</span>`;
+  return html;
 }
 
 function getLeftRows(){
   return data.left
-    .filter(r => active(r) && (!statusFilter || r.status === statusFilter) && (!kindFilter || r.kind === kindFilter) && matchText(r,qLeft))
-    .sort((x,y) => (STATUS_ORDER[x.status] - STATUS_ORDER[y.status]) || x.time.localeCompare(y.time));
+    .filter(r => {
+      if(ribbonFilter === 'open') return r.status === 'OPEN';
+      if(ribbonFilter === 'multi') return isMultiHit(r);
+      if(ribbonFilter === 'dispatched') return r.status === 'OPEN' && r.dispatched;
+      if(ribbonFilter === 'closed') return r.status === 'CLOSED';
+      return true; // 'all'
+    })
+    .filter(r => (!kindFilter || r.kind === kindFilter) && matchText(r, qLeft))
+    .sort((x,y) => {
+      const score = r => r.status !== 'OPEN' ? 4 : isMultiHit(r) ? 0 : r.locked ? 2 : r.dispatched ? 3 : 1;
+      return (score(x) - score(y)) || x.time.localeCompare(y.time);
+    });
 }
+
 function getRightRows(){
-  const list = data.right.filter(r => active(r) && matchText(r,qRight));
-  return rankMode ? list.sort((x,y) => fit(x)[0] - fit(y)[0]) : list.sort((x,y) => (y.date+y.time).localeCompare(x.date+x.time));
+  const anchor = selA[0];
+  let list = data.right.filter(r => r.status === 'OPEN' && matchText(r, qRight));
+  if(relaxFilter && anchor){
+    list = list.filter(r => r.bank === anchor.bank && r.kind === anchor.kind);
+  }
+  return rankMode
+    ? list.sort((x,y) => extMatchStage(x)[0] - extMatchStage(y)[0] || x.time.localeCompare(y.time))
+    : list.sort((x,y) => (y.date+y.time).localeCompare(x.date+x.time));
 }
 
 // Cut-off clock
@@ -594,7 +820,7 @@ const nowStr = () => fmtClock(17*3600 - curSec());
 setInterval(()=>{ $('clock').textContent = fmtClock(curSec()); }, 1000);
 
 function renderNav(){
-  const errCnt = issues().length;
+  const errCnt = exceptions().length;
   $('nav').innerHTML = PAGES.map((name,i)=>{
     let cnt = '';
     if(i === 3) cnt = `<span class="nav-cnt">${data.pending.length}</span>`;
@@ -605,41 +831,161 @@ function renderNav(){
 }
 
 function renderRibbon(){
-  const openR = data.left.filter(r => r.status === 'open');
-  const ambR = data.left.filter(r => r.status === 'amb');
-  const sentR = data.left.filter(r => r.status === 'sent');
+  const openR = data.left.filter(r => r.status === 'OPEN');
+  const multiR = data.left.filter(isMultiHit);
+  const dispR = data.left.filter(r => r.status === 'OPEN' && r.dispatched);
+  const closedR = data.left.filter(r => r.status === 'CLOSED');
   const failR = data.history.filter(r => r.failed);
-  const allActive = data.left.filter(active);
 
   if(page !== 0){
-    $('ribbon').innerHTML = `<div class="ribbon-group"><span class="muted">View: <strong>${PAGES[page]}</strong></span></div>
-      <div class="ribbon-hint">High-Density Post-Trade Clearing Desk · Compact Grid Layout</div>`;
+    $('ribbon').innerHTML = `<div class="ribbon-group"><span class="muted">View: <strong style="color:var(--fg-primary)">${PAGES[page]}</strong></span></div>
+      <div class="ribbon-right"><span class="ribbon-hint">Legacy Statuses: OPEN · SETTLED · CANCELLED · CLOSED</span></div>`;
     return;
   }
 
   $('ribbon').innerHTML = `<div class="ribbon-group">
-    <button type="button" class="stat-tab ${statusFilter===''?'active':''}" data-sf=""><span>All Unsettled</span><span class="v">${allActive.length}</span><span class="amt">${fmtM(sum(allActive))}</span></button>
-    <button type="button" class="stat-tab ${statusFilter==='open'?'active':''}" data-sf="open"><span>Open</span><span class="v">${openR.length}</span><span class="amt">${fmtM(sum(openR))}</span></button>
-    <button type="button" class="stat-tab ${statusFilter==='amb'?'active':''}" data-sf="amb">${ambR.length?'<span class="sig-dot sig-warn"></span>':''}<span>Ambiguous</span><span class="v">${ambR.length}</span><span class="amt">${fmtM(sum(ambR))}</span></button>
-    <button type="button" class="stat-tab ${statusFilter==='sent'?'active':''}" data-sf="sent"><span>Dispatched</span><span class="v">${sentR.length}</span><span class="amt">${fmtM(sum(sentR))}</span></button>
+    <button type="button" class="stat-tab ${ribbonFilter==='open'?'active':''}" data-rf="open"><span class="sig-dot sig-info"></span><span>Open</span><span class="v">${openR.length}</span><span class="amt">${fmtM(sum(openR))}</span></button>
+    <button type="button" class="stat-tab ${ribbonFilter==='multi'?'active':''}" data-rf="multi">${multiR.length?'<span class="sig-dot sig-warn"></span>':''}<span>Multi-Key Hit</span><span class="v">${multiR.length}</span><span class="amt">${fmtM(sum(multiR))}</span></button>
+    <button type="button" class="stat-tab ${ribbonFilter==='dispatched'?'active':''}" data-rf="dispatched"><span>Dispatched</span><span class="v">${dispR.length}</span><span class="amt">${fmtM(sum(dispR))}</span></button>
+    <button type="button" class="stat-tab ${ribbonFilter==='closed'?'active':''}" data-rf="closed"><span>Closed</span><span class="v">${closedR.length}</span><span class="amt">${fmtM(sum(closedR))}</span></button>
+    <button type="button" class="stat-tab ${ribbonFilter==='all'?'active':''}" data-rf="all"><span>All Statuses</span><span class="v">${data.left.length}</span></button>
     <button type="button" class="stat-tab" data-page="3"><span>Pending Approval</span><span class="v">${data.pending.length}</span></button>
     ${failR.length ? `<button type="button" class="stat-tab" data-page="4"><span class="sig-dot sig-err"></span><span>Failed Feedback</span><span class="v" style="color:var(--err)">${failR.length}</span></button>` : ''}
   </div>
-  <div class="ribbon-hint mono">Exception-First · Up/Down: Step · Space: Toggle · Enter: Detail</div>`;
+  <div class="ribbon-right">
+    <div class="seg" role="group" aria-label="Layout orientation">
+      <button type="button" data-action="layout-stacked" class="${layoutMode==='stacked'?'on':''}">Top / Bottom</button>
+      <button type="button" data-action="layout-side" class="${layoutMode==='side'?'on':''}">Left / Right</button>
+    </div>
+    <span class="ribbon-hint mono">Up/Down: Step · Space: Check · Enter: Detail</span>
+  </div>`;
+}
+
+function renderDockContent(ev, leftRows, rightRows){
+  const anchorA = selA[0] || (focusedRow?.internal ? focusedRow : leftRows[0]);
+  const anchorB = selB[0] || (!focusedRow?.internal ? focusedRow : (anchorA ? keyHitsFor(anchorA)[0] : rightRows[0]));
+
+  if(dockTab === 'breakdown'){
+    const hits = anchorA ? keyHitsFor(anchorA) : [];
+    const hitBanner = !anchorA
+      ? 'Select an internal instruction on the top grid to inspect Index Key lookups.'
+      : anchorA.status !== 'OPEN'
+        ? `Instruction ${anchorA.id} is in terminal status ${anchorA.status}${anchorA.closeReason ? ' · ' + anchorA.closeReason : ''}.`
+        : hits.length === 0
+          ? `Stage 1 Index Keys returned 0 external hits (${TYPES[anchorA.kind][0]} · ${anchorA.date} · ${anchorA.ccy} · ${fmt(anchorA.amount)}).`
+          : hits.length === 1
+            ? `Stage 1 Index Keys matched 1 external candidate (${hits[0].id}). Verify Stage 2 fields below.`
+            : `Stage 1 Index Keys matched ${hits.length} external candidates (${hits.map(h=>h.id).join(', ')}). Auto-match skipped to avoid misallocation.`;
+
+    return `<div class="mb-grid">
+      <div class="mb-card">
+        <div class="mb-head">
+          <span>Stage 1 · Index Keys (Candidate Lookup)</span>
+          <span class="${!ev.ready?'muted':ev.s1Ok?'st-ok st-pill':'st-err st-pill'}" style="text-transform:none;letter-spacing:0">
+            ${!ev.ready ? (anchorA ? `${hits.length} Key Hit(s) in External Pool` : 'Select both sides') : `${ev.s1Passed}/${ev.stage1.length} Index Keys Matched`}
+          </span>
+        </div>
+        <table class="diff-tbl">
+          <thead><tr><th style="width:94px">Side</th>${ev.stage1.map(c=>`<th>${c.label} <span class="key-pip">KEY</span></th>`).join('')}</tr></thead>
+          <tbody>
+            <tr><td class="src-cell">Internal (${selA.length})</td>${ev.stage1.map(c=>`<td class="${c.key==='amount'?'mono':''} ${ev.ready?(c.ok?'ok':'bad'):''}">${fieldVal(selA,c.key)}</td>`).join('')}</tr>
+            <tr><td class="src-cell">CNAPS (${selB.length})</td>${ev.stage1.map(c=>`<td class="${c.key==='amount'?'mono':''} ${ev.ready?(c.ok?'ok':'bad'):''}">${fieldVal(selB,c.key)}</td>`).join('')}</tr>
+          </tbody>
+        </table>
+        <div class="mb-banner">
+          <span>${esc(hitBanner)}</span>
+          ${anchorA && anchorA.status==='OPEN' && hits.length===0 ? `<button type="button" class="ctrl-btn ${relaxFilter?'active':''}" data-action="toggle-relax">${relaxFilter ? 'Reset External Filter' : `Relax Keys: Filter ${BANKS[anchorA.bank]} + ${TYPES[anchorA.kind][0]}`}</button>` : ''}
+        </div>
+      </div>
+
+      <div class="mb-card">
+        <div class="mb-head">
+          <span>Stage 2 · Secondary Match Fields</span>
+          <span class="${!ev.ready?'muted':ev.s2Ok?'st-ok st-pill':'st-warn st-pill'}" style="text-transform:none;letter-spacing:0">
+            ${!ev.ready ? 'Evaluated after Index Key lookup' : ev.s2Ok ? 'All Secondary Fields Valid' : 'Field Difference Detected'}
+          </span>
+        </div>
+        <table class="diff-tbl">
+          <thead><tr><th style="width:94px">Side</th>${ev.stage2.map(c=>`<th>${c.label}${c.skip?' <span class="muted">(Opt)</span>':''}</th>`).join('')}</tr></thead>
+          <tbody>
+            <tr><td class="src-cell">Internal (${selA.length})</td>${ev.stage2.map(c=>`<td class="${c.key==='ref'?'mono':''} ${ev.ready?(c.ok?'ok':'bad'):''}">${fieldVal(selA,c.key)}</td>`).join('')}</tr>
+            <tr><td class="src-cell">CNAPS (${selB.length})</td>${ev.stage2.map(c=>`<td class="${c.key==='ref'?'mono':''} ${ev.ready?(c.ok?'ok':'bad'):''}">${fieldVal(selB,c.key)}</td>`).join('')}</tr>
+          </tbody>
+        </table>
+        <div class="mb-banner">
+          <span>${!ev.ready ? 'Pick 1+ rows on both grids to validate 1:1 or 1:N match.' : ev.valid ? 'Stage 1 Index Keys and Stage 2 Fields valid · Ready to submit.' : 'Mismatch on: ' + ev.errors.map(e=>e.label).join(', ')}</span>
+          ${anchorA && anchorB ? `<button type="button" class="ctrl-btn" data-dock="raw">Compare Raw XML</button>` : ''}
+        </div>
+      </div>
+    </div>`;
+  }
+
+  if(dockTab === 'custom'){
+    const renderKv = (row, title) => {
+      if(!row) return `<div class="mb-card"><div class="mb-head"><span>${title}</span></div><div class="muted" style="padding:12px">No message selected on this side.</div></div>`;
+      const entries = Object.entries(row.custom || {});
+      return `<div class="mb-card">
+        <div class="mb-head">
+          <span>${title} · <span class="mono">${fullId(row)}</span></span>
+          <span class="mono muted">${msgCode(row)}</span>
+        </div>
+        <table class="kv-tbl"><tbody>${entries.map(([k,v])=>`<tr><td class="k">${esc(k)}</td><td class="v">${esc(v)}</td></tr>`).join('')}</tbody></table>
+      </div>`;
+    };
+    return `<div class="custom-split">
+      ${renderKv(anchorA, 'Internal Custom / Source Fields')}
+      ${renderKv(anchorB, 'External Custom / CNAPS Fields')}
+    </div>`;
+  }
+
+  if(dockTab === 'raw'){
+    const shared = (highlightShared && anchorA && anchorB) ? [
+      anchorA.amount === anchorB.amount ? anchorA.amount.toFixed(2) : '',
+      anchorA.bankCode === anchorB.bankCode ? anchorA.bankCode : '',
+      anchorA.date === anchorB.date ? anchorA.date : '',
+      (anchorA.ref && anchorA.ref === anchorB.ref) ? anchorA.ref : ''
+    ] : [];
+    const renderRawPane = (row, label) => {
+      if(!row) return `<div class="raw-pane"><div class="raw-pane-head"><span>${label}</span></div><div class="muted" style="padding:12px">Select a row on this grid to compare raw payloads side-by-side.</div></div>`;
+      const raw = buildRaw(row);
+      return `<div class="raw-pane">
+        <div class="raw-pane-head">
+          <span>${label} · <span class="mono">${fullId(row)}</span> (${msgCode(row)})</span>
+          <button type="button" class="ctrl-btn" style="height:20px;font-size:10.5px" data-action="copy-raw" data-raw="${esc(raw)}">Copy</button>
+        </div>
+        <pre class="xml-box">${highlightXml(raw, shared)}</pre>
+      </div>`;
+    };
+    return `<div class="raw-split">
+      ${renderRawPane(anchorA, 'Internal ISO 20022 Payload')}
+      ${renderRawPane(anchorB, 'External CNAPS Header + XML')}
+    </div>`;
+  }
+
+  // Audit tab
+  const ids = [...selA.map(r=>r.id), ...selB.map(r=>r.id), focusedRow?.id];
+  return renderAuditMiniTable(rowAudits(ids));
 }
 
 function renderWorkbench(){
   const leftRows = getLeftRows();
   const rightRows = getRightRows();
-  const v = validate(selA, selB);
-  const preview = focusedRow || selA[0] || leftRows[0];
+  const ev = evaluateMatch(selA, selB);
+  const anchorA = selA[0] || (focusedRow?.internal ? focusedRow : leftRows[0]);
+  const anchorB = selB[0] || (!focusedRow?.internal ? focusedRow : null);
+  const auditCount = rowAudits([...selA.map(r=>r.id), ...selB.map(r=>r.id), focusedRow?.id]).length;
 
+  // Aligned columns: Checkbox | ID | Source/Msg | Dir[KEY] | Value Date[KEY] | CCY[KEY] | Amount[KEY] | Counterparty | Reference | Status / Match Stage
   $('main').innerHTML = `
-  <div class="split-grids">
-    <!-- Left Grid: Internal Settlement Instructions -->
-    <section class="grid-pane" aria-label="Internal settlement instructions">
+  <div class="split-wrap ${layoutMode}" id="split-wrap" style="--top-ratio:${topRatio}%">
+    <!-- Top Grid (Default) / Left Grid: Internal Instructions -->
+    <section class="grid-pane top-pane" aria-label="Internal settlement instructions">
       <div class="grid-toolbar">
-        <div class="grid-title"><span>Internal Instructions (SecCore / CashCore)</span><span class="grid-count">${leftRows.length} rows</span></div>
+        <div class="grid-title">
+          <span class="pane-badge">Internal</span>
+          <span>Settlement Instructions (SecCore / CashCore)</span>
+          <span class="grid-count">${leftRows.length} rows</span>
+        </div>
         <div class="grid-tools">
           <select id="kind-filter" class="ctrl" aria-label="Filter by direction">
             <option value="">All Directions</option>
@@ -649,121 +995,136 @@ function renderWorkbench(){
           </select>
           <span class="search-wrap">
             <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-            <input id="q-left" type="search" class="ctrl search-in" placeholder="Filter ID, amount, ref..." value="${esc(qLeft)}" aria-label="Filter internal instructions">
+            <input id="q-left" type="search" class="ctrl search-in" placeholder="Filter ID, ref, amount..." value="${esc(qLeft)}" aria-label="Filter internal instructions">
           </span>
         </div>
       </div>
       <div class="grid-scroll">
-        <table class="ag">
+        <table class="dg">
           <thead><tr>
-            <th class="chk-col"></th><th>Instruction ID</th><th>Type / Dir</th><th>Counterparty</th><th>Ref / Remittance</th><th>Age</th><th class="num">Amount (CNY)</th><th>Status</th>
+            <th class="chk-col"></th>
+            <th>Instruction ID</th>
+            <th>Source / Msg</th>
+            <th class="key-col">Direction<span class="key-pip">KEY</span></th>
+            <th class="key-col">Value Date<span class="key-pip">KEY</span></th>
+            <th class="key-col">CCY<span class="key-pip">KEY</span></th>
+            <th class="key-col num">Amount<span class="key-pip">KEY</span></th>
+            <th>Counterparty (Code)</th>
+            <th>Reference</th>
+            <th>Status / Flags</th>
           </tr></thead>
           <tbody>
             ${leftRows.map(r=>{
-              const picked = selA.includes(r), locked = r.status==='pending', isCur = focusedRow===r;
-              const mins = ageMinutes(r.time);
-              return `<tr data-pick="${r.id}" data-pane="a" class="${picked?'picked':''} ${locked?'locked':''} ${r.status==='amb'?'row-warn':''} ${isCur?'cursor':''}">
-                <td class="chk-col">${locked?'<svg class="ico" viewBox="0 0 24 24" aria-label="Locked"><rect x="5" y="11" width="14" height="10" rx="1"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>':`<input type="checkbox" ${picked?'checked':''} aria-label="Select ${r.id}">`}</td>
+              const picked = selA.includes(r), isCur = focusedRow === r, multi = isMultiHit(r);
+              const actionable = r.status === 'OPEN' && !r.locked;
+              return `<tr data-pick="${r.id}" data-pane="a" class="${picked?'picked':''} ${!actionable?'locked':''} ${multi?'row-multi':''} ${isCur?'cursor':''}">
+                <td class="chk-col">${r.locked
+                  ? '<svg class="ico" viewBox="0 0 24 24" aria-label="Locked"><rect x="5" y="11" width="14" height="10" rx="1"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>'
+                  : r.status !== 'OPEN'
+                    ? '<span class="muted">—</span>'
+                    : `<input type="checkbox" ${picked?'checked':''} aria-label="Select ${r.id}">`}</td>
                 <td><button type="button" class="id-link" data-detail="${r.id}">${r.id}</button></td>
-                <td><span>${TYPES[r.kind][0]}</span> <span class="mono muted">${msgCode(r)}</span></td>
-                <td title="${r.bankCode}">${BANKS[r.bank]}</td>
-                <td class="mono muted" title="${esc(r.rmt||r.ref||'')}">${esc(r.ref || r.rmt || '—')}</td>
-                <td class="mono ${mins>=90 && r.status!=='sent'?'st-warn':'muted'}" title="Received ${r.time}">${fmtAge(r.time)}</td>
+                <td><span>${srcLabel(r)}</span> <span class="mono muted">${msgCode(r)}</span></td>
+                <td>${TYPES[r.kind][0]}</td>
+                <td class="mono">${r.date}</td>
+                <td class="mono muted">${r.ccy}</td>
                 <td class="num">${fmt(r.amount)}</td>
-                <td>${statusCell(r)}</td>
+                <td>${BANKS[r.bank]} <span class="mono muted">${r.bankCode}</span></td>
+                <td class="mono muted" title="${esc(r.rmt||r.ref||'')}">${esc(r.ref || '—')}</td>
+                <td>${statusBadge(r)}</td>
               </tr>`;
-            }).join('') || `<tr><td colspan="8" class="empty-cell">No internal instructions match the current filter.</td></tr>`}
+            }).join('') || `<tr><td colspan="10" class="empty-cell">No internal instructions match the current filter.</td></tr>`}
           </tbody>
         </table>
       </div>
     </section>
 
-    <!-- Right Grid: External CNAPS Messages -->
-    <section class="grid-pane" aria-label="External CNAPS messages">
+    <div class="splitter" id="splitter" role="separator" aria-orientation="horizontal" title="Drag to resize top and bottom grids"></div>
+
+    <!-- Bottom Grid (Default) / Right Grid: External CNAPS Messages -->
+    <section class="grid-pane bottom-pane" aria-label="External CNAPS messages">
       <div class="grid-toolbar">
-        <div class="grid-title"><span>External Messages (CNAPS)</span><span class="grid-count">${rightRows.length} rows</span></div>
+        <div class="grid-title">
+          <span class="pane-badge">External</span>
+          <span>Market Messages (CNAPS)</span>
+          <span class="grid-count">${rightRows.length} open</span>
+          ${relaxFilter && anchorA ? `<span class="flag-chip flag-warn">Relaxed: ${BANKS[anchorA.bank]} + ${TYPES[anchorA.kind][0]}</span>` : ''}
+        </div>
         <div class="grid-tools">
+          ${anchorA && anchorA.status==='OPEN' ? `<button type="button" class="ctrl-btn ${relaxFilter?'active':''}" data-action="toggle-relax" title="Filter external grid by same Counterparty & Direction ignoring Amount/Date">${relaxFilter?'Show All Open':'Relax Keys (Cpty+Dir)'}</button>` : ''}
           <div class="seg" role="group" aria-label="Sort order">
-            <button type="button" data-action="rank-smart" class="${rankMode?'on':''}">Smart Rank</button>
+            <button type="button" data-action="rank-smart" class="${rankMode?'on':''}">Rank by Keys</button>
             <button type="button" data-action="rank-time" class="${rankMode?'':'on'}">By Time</button>
           </div>
           <span class="search-wrap">
             <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-            <input id="q-right" type="search" class="ctrl search-in" placeholder="Filter CNAPS ID, ref..." value="${esc(qRight)}" aria-label="Filter external CNAPS messages">
+            <input id="q-right" type="search" class="ctrl search-in" placeholder="Filter CNAPS MsgId, ref..." value="${esc(qRight)}" aria-label="Filter external CNAPS messages">
           </span>
         </div>
       </div>
       <div class="grid-scroll">
-        <table class="ag">
+        <table class="dg">
           <thead><tr>
-            <th class="chk-col"></th><th>CNAPS MsgId</th><th>Msg</th><th>Cpty</th><th>Reference</th><th>Value Date</th><th class="num">Amount (CNY)</th><th>Match Fit</th>
+            <th class="chk-col"></th>
+            <th>CNAPS MsgId</th>
+            <th>Source / Msg</th>
+            <th class="key-col">Direction<span class="key-pip">KEY</span></th>
+            <th class="key-col">Value Date<span class="key-pip">KEY</span></th>
+            <th class="key-col">CCY<span class="key-pip">KEY</span></th>
+            <th class="key-col num">Amount<span class="key-pip">KEY</span></th>
+            <th>Counterparty (Code)</th>
+            <th>Reference</th>
+            <th>Match Stage (vs Selected)</th>
           </tr></thead>
           <tbody>
             ${rightRows.map(r=>{
-              const picked = selB.includes(r), locked = r.status==='pending', isCur = focusedRow===r;
-              const [,lbl,cls] = fit(r);
-              return `<tr data-pick="${r.id}" data-pane="b" class="${picked?'picked':''} ${locked?'locked':''} ${isCur?'cursor':''}">
-                <td class="chk-col">${locked?'<svg class="ico" viewBox="0 0 24 24" aria-label="Locked"><rect x="5" y="11" width="14" height="10" rx="1"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>':`<input type="checkbox" ${picked?'checked':''} aria-label="Select ${r.id}">`}</td>
+              const picked = selB.includes(r), isCur = focusedRow === r;
+              const [,lbl,cls,badKeys] = extMatchStage(r);
+              const highlightCell = k => picked && badKeys.includes(k) ? 'cell-diff' : '';
+              return `<tr data-pick="${r.id}" data-pane="b" class="${picked?'picked':''} ${r.locked?'locked':''} ${isCur?'cursor':''}">
+                <td class="chk-col">${r.locked
+                  ? '<svg class="ico" viewBox="0 0 24 24" aria-label="Locked"><rect x="5" y="11" width="14" height="10" rx="1"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>'
+                  : `<input type="checkbox" ${picked?'checked':''} aria-label="Select ${r.id}">`}</td>
                 <td><button type="button" class="id-link" data-detail="${r.id}">${r.id}</button></td>
-                <td class="mono muted">${msgCode(r)}</td>
-                <td title="${r.bankCode}">${BANKS[r.bank]}</td>
-                <td class="mono muted" title="${esc(r.rmt||r.ref||'')}">${esc(r.ref || r.rmt || '—')}</td>
-                <td class="mono ${r.date!==DAY?'st-warn':'muted'}">${r.date}</td>
-                <td class="num">${fmt(r.amount)}</td>
-                <td><span class="st ${cls}">${lbl}</span></td>
+                <td><span>CNAPS</span> <span class="mono muted">${msgCode(r)}</span></td>
+                <td class="${highlightCell('kind')}">${TYPES[r.kind][0]}</td>
+                <td class="mono ${highlightCell('date')} ${r.date!==DAY?'st-warn':''}">${r.date}</td>
+                <td class="mono muted ${highlightCell('ccy')}">${r.ccy}</td>
+                <td class="num ${highlightCell('amount')}">${fmt(r.amount)}</td>
+                <td class="${highlightCell('bank')}">${BANKS[r.bank]} <span class="mono muted">${r.bankCode}</span></td>
+                <td class="mono muted ${highlightCell('ref')}" title="${esc(r.rmt||r.ref||'')}">${esc(r.ref || '—')}</td>
+                <td><span class="st ${cls==='st-muted'?'st-muted':'st-pill '+cls}">${lbl}</span></td>
               </tr>`;
-            }).join('') || `<tr><td colspan="8" class="empty-cell">No CNAPS messages match the current filter.</td></tr>`}
+            }).join('') || `<tr><td colspan="10" class="empty-cell">No external CNAPS messages match the current filter.${relaxFilter ? ' <button type="button" class="id-link" data-action="toggle-relax">Reset Relaxed Filter</button>' : ''}</td></tr>`}
           </tbody>
         </table>
       </div>
     </section>
   </div>
 
-  <!-- Docked Bottom Inspector: Field Comparison + Live Payload Preview -->
-  <section class="dock" aria-label="Field comparison and live payload preview">
-    <div class="dock-panel">
-      <div class="dock-head">
-        <span>Field-Level Comparison ${v.ready ? `(${selA.length}:${selB.length})` : ''}</span>
-        <span class="${!v.ready?'muted':v.valid?'st-ok':'st-err'}">${!v.ready?'Select instructions on both sides to validate':v.valid?'All fields valid · Ready to submit':v.errors.length+' field mismatch(es)'}</span>
+  <!-- Collapsible Bottom Inspector -->
+  <section class="dock ${dockCollapsed?'collapsed':''}" aria-label="Match breakdown, custom fields, and raw message inspector">
+    <div class="dock-head">
+      <div class="dock-tabs" role="tablist" aria-label="Inspector tabs">
+        <button type="button" role="tab" aria-selected="${dockTab==='breakdown'}" class="dock-tab ${dockTab==='breakdown'?'on':''}" data-dock="breakdown">Match Breakdown ${ev.ready?`(${selA.length}:${selB.length})`:''}</button>
+        <button type="button" role="tab" aria-selected="${dockTab==='custom'}" class="dock-tab ${dockTab==='custom'?'on':''}" data-dock="custom">Custom Fields (Internal vs External)</button>
+        <button type="button" role="tab" aria-selected="${dockTab==='raw'}" class="dock-tab ${dockTab==='raw'?'on':''}" data-dock="raw">Dual Raw Message</button>
+        <button type="button" role="tab" aria-selected="${dockTab==='audit'}" class="dock-tab ${dockTab==='audit'?'on':''}" data-dock="audit">Audit Trail (${auditCount})</button>
       </div>
-      <div class="dock-body">
-        <table class="diff-tbl">
-          <thead><tr><th style="width:96px">Side</th>${v.checks.map(c=>`<th>${c.label}</th>`).join('')}</tr></thead>
-          <tbody>
-            <tr><td class="src-cell">Internal (${selA.length})</td>${v.checks.map(c=>`<td class="${c.key==='amount'?'mono':''} ${v.ready&&!c.ok?'bad':''}">${fieldVal(selA,c.key)}</td>`).join('')}</tr>
-            <tr><td class="src-cell">CNAPS (${selB.length})</td>${v.checks.map(c=>`<td class="${c.key==='amount'?'mono':''} ${v.ready&&!c.ok?'bad':''}">${fieldVal(selB,c.key)}</td>`).join('')}</tr>
-          </tbody>
-        </table>
+      <div class="dock-meta">
+        ${dockTab === 'raw' && !dockCollapsed ? `<label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;font-size:11px;font-weight:600;color:var(--fg-secondary)"><input type="checkbox" id="chk-hl" ${highlightShared?'checked':''}> Highlight Shared Values</label>` : ''}
+        ${anchorA ? `<span class="mono muted">${anchorA.id}${anchorB?' ↔ '+anchorB.id:''}</span>` : ''}
+        <button type="button" class="ctrl-btn" data-action="toggle-dock">${dockCollapsed?'Expand Inspector':'Collapse'}</button>
       </div>
     </div>
-
-    <div class="dock-panel">
-      <div class="dock-head">
-        <div class="dock-tabs" role="tablist" aria-label="Inspector view">
-          <button type="button" role="tab" aria-selected="${dockTab==='diag'}" class="dock-tab ${dockTab==='diag'?'on':''}" data-dock="diag">Why Unmatched · <span class="mono">${preview ? preview.id : '—'}</span></button>
-          <button type="button" role="tab" aria-selected="${dockTab==='audit'}" class="dock-tab ${dockTab==='audit'?'on':''}" data-dock="audit">Audit Trail (${preview ? rowAudits([preview.id]).length : 0})</button>
-        </div>
-        ${preview ? `<button type="button" class="ctrl-btn" data-detail="${preview.id}">Full Detail &amp; Raw XML</button>` : ''}
-      </div>
-      <div class="dock-body">
-        ${preview ? (dockTab === 'diag' ? (()=>{
-          const d = diagnoseRow(preview);
-          return `<div class="diag-box">
-            <div class="diag-head">
-              <span class="ev-code ${d.tone}">${d.badge}</span>
-              <span class="mono muted">Cpty ${BANKS[preview.bank]} (${preview.bankCode}) · Rcvd ${preview.time}</span>
-            </div>
-            <div class="diag-reason ${d.tone}">${esc(d.reason)}</div>
-            <div class="diag-action"><strong>Next action:</strong> ${esc(d.action)}</div>
-          </div>`;
-        })() : renderAuditMiniTable(rowAudits([preview.id]))) : `<div class="muted">Select any row to inspect exception diagnosis or audit events.</div>`}
-      </div>
+    <div class="dock-body" ${dockCollapsed?'hidden':''}>
+      ${dockCollapsed ? '' : renderDockContent(ev, leftRows, rightRows)}
     </div>
   </section>`;
 
   // Action Footer
   const delta = sum(selA) - sum(selB);
-  const hasSent = selA.some(r => r.status === 'sent');
+  const hasDispatched = selA.some(r => r.dispatched);
   $('footbar').hidden = false;
   $('footbar').innerHTML = `
     <div class="foot-totals">
@@ -772,14 +1133,39 @@ function renderWorkbench(){
       <span>External (${selB.length}) <strong>${fmt(sum(selB))}</strong></span>
       <i class="foot-sep"></i>
       <span>Diff <strong class="${selA.length&&selB.length?(delta===0?'diff-ok':'diff-err'):''}">${fmt(delta)}</strong></span>
-      ${hasSent ? `<span class="st st-warn">Dispatched payment selected (local cancel blocked)</span>` : ''}
+      ${hasDispatched ? `<span class="st st-pill st-warn">Dispatched payment selected · Local Cancel blocked</span>` : ''}
     </div>
     <div class="foot-actions">
       <button type="button" class="btn btn-ghost" data-action="clear" ${selA.length+selB.length?'':'disabled'}>Clear</button>
-      <button type="button" class="btn" data-action="force" ${selA.length?'':'disabled'}>Force Settle</button>
-      <button type="button" class="btn btn-danger" data-action="cancel" ${selA.length&&!hasSent?'':'disabled'} title="${hasSent?'Dispatched payments cannot be cancelled locally':'Request cancellation of selected unsettled internal instructions'}">Cancel</button>
-      <button type="button" class="btn btn-primary" data-action="submit" ${v.valid?'':'disabled'}>Submit Match for Approval</button>
+      <button type="button" class="btn btn-neutral" data-action="close-instr" ${selA.length?'':'disabled'} title="Administratively close open instruction (e.g. offline resolution / write-off) -> CLOSED">Close (Admin)</button>
+      <button type="button" class="btn btn-danger" data-action="cancel" ${selA.length&&!hasDispatched?'':'disabled'} title="${hasDispatched?'Dispatched outbound payments cannot be cancelled locally':'Cancel selected open internal instructions -> CANCELLED'}">Cancel</button>
+      <button type="button" class="btn btn-primary" data-action="submit" ${ev.valid?'':'disabled'}>Submit Match -> SETTLED</button>
     </div>`;
+
+  bindSplitter();
+}
+
+function bindSplitter(){
+  const sp = $('splitter');
+  const wrap = $('split-wrap');
+  if(!sp || !wrap) return;
+  sp.onpointerdown = e => {
+    e.preventDefault();
+    sp.classList.add('dragging');
+    const rect = wrap.getBoundingClientRect();
+    const onMove = mv => {
+      const pct = ((mv.clientY - rect.top) / rect.height) * 100;
+      topRatio = Math.max(22, Math.min(78, Math.round(pct)));
+      wrap.style.setProperty('--top-ratio', topRatio + '%');
+    };
+    const onUp = () => {
+      sp.classList.remove('dragging');
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+  };
 }
 
 function renderListPage(){
@@ -788,19 +1174,19 @@ function renderListPage(){
   if(page === 1){
     cols = ['Match ID','Time','Method','Internal Instruction','CNAPS Message','Amount (CNY)','Feedback','Action'];
     rows = data.history;
-    mapRow = r => [r.id, r.time, r.mode, r.a.map(x=>x.id).join(' + '), r.b.map(x=>x.id).join(' + ')||'—', fmt(sum(r.a)), r.failed?'<span class="st st-err">Failed</span>':r.mode==='Cancel'?'—':'<span class="st st-ok">Sent</span>', `<button type="button" class="ctrl-btn" data-req="${r.id}">Details</button>`];
+    mapRow = r => [r.id, r.time, r.mode, r.a.map(x=>x.id).join(' + '), r.b.map(x=>x.id).join(' + ')||'—', fmt(sum(r.a)), r.failed?'<span class="st st-pill st-err">Failed</span>':r.mode==='Cancel'||r.mode==='Close'?'—':'<span class="st st-pill st-ok">Sent</span>', `<button type="button" class="ctrl-btn" data-req="${r.id}">Details</button>`];
   } else if(page === 2){
-    cols = ['Value Date','Time','Message ID','Source','Type','Dir','Cpty','Reference','Amount (CNY)','Status','Raw'];
+    cols = ['Value Date','Time','Message ID','Source','Msg','Direction','Counterparty','Reference','Amount (CNY)','Status','Raw'];
     rows = allRows().sort((x,y)=>(y.date+y.time).localeCompare(x.date+x.time));
-    mapRow = r => [r.date, r.time, `<button type="button" class="id-link" data-detail="${r.id}">${fullId(r)}</button>`, srcLabel(r), msgCode(r), TYPES[r.kind][0], BANKS[r.bank], r.ref||'—', fmt(r.amount), statusCell(r), `<button type="button" class="ctrl-btn" data-detail="${r.id}">XML</button>`];
+    mapRow = r => [r.date, r.time, `<button type="button" class="id-link" data-detail="${r.id}">${fullId(r)}</button>`, srcLabel(r), msgCode(r), TYPES[r.kind][0], BANKS[r.bank], r.ref||'—', fmt(r.amount), statusBadge(r), `<button type="button" class="ctrl-btn" data-detail="${r.id}">Inspect</button>`];
   } else if(page === 3){
-    cols = ['Request ID','Time','Action','Maker','Internal Instruction','Amount (CNY)','Reason','Review'];
+    cols = ['Request ID','Time','Action','Target Status','Maker','Internal Instruction','Amount (CNY)','Reason','Review'];
     rows = data.pending;
-    mapRow = r => [r.id, r.time, r.mode, r.maker, r.a.map(x=>x.id).join(' + '), fmt(sum(r.a)), esc(r.reason||'—'), `<button type="button" class="btn btn-primary" style="height:24px" data-req="${r.id}">Review</button>`];
+    mapRow = r => [r.id, r.time, r.mode, `<span class="st st-pill ${STATUS_CLASS[targetStatusOf(r.mode)]}">${targetStatusOf(r.mode)}</span>`, r.maker, r.a.map(x=>x.id).join(' + '), fmt(sum(r.a)), esc(r.reason||'—'), `<button type="button" class="btn btn-primary" style="height:24px" data-req="${r.id}">Review</button>`];
   } else if(page === 4){
     cols = ['Time','Reference ID','Exception Type','Detail','Amount (CNY)','Action'];
-    rows = issues();
-    mapRow = r => [r.time, r.id, r.failed?'<span class="st st-err">Feedback Failed</span>':'<span class="st st-warn">Ambiguous</span>', r.failed?'Downstream feedback timed out; replay with original MsgId':'Multiple same-amount DVP candidates; verify bond code', fmt(r.failed?sum(r.a):r.amount), r.failed?`<button type="button" class="btn btn-danger" style="height:24px" data-req="${r.id}">Replay</button>`:`<button type="button" class="ctrl-btn" data-locate="${r.id}">Locate</button>`];
+    rows = exceptions();
+    mapRow = r => [r.time, r.id, r.failed?'<span class="st st-pill st-err">Feedback Failed</span>':'<span class="st st-pill st-warn">Multi-Key Hit</span>', r.failed?'Downstream feedback timed out; replay preserving original MsgId':`${keyHitsFor(r).length} external messages hit Index Keys (${TYPES[r.kind][0]}, ${r.date}, ${r.ccy}, ${fmt(r.amount)})`, fmt(r.failed?sum(r.a):r.amount), r.failed?`<button type="button" class="btn btn-danger" style="height:24px" data-req="${r.id}">Replay</button>`:`<button type="button" class="ctrl-btn" data-locate="${r.id}">Locate</button>`];
   } else {
     cols = ['Event ID','Time','Category','Event','Actor','Target IDs','State Transition','Detail'];
     rows = data.auditLog.filter(ev => !auditCat || ev.cat === auditCat);
@@ -832,14 +1218,20 @@ function renderListPage(){
       </div>
     </div>
     <div class="grid-scroll">
-      <table class="ag">
+      <table class="dg">
         <thead><tr>${cols.map(c=>`<th class="${c==='Amount (CNY)'?'num':''}">${c}</th>`).join('')}</tr></thead>
         <tbody>
-          ${vis.map(r=>'<tr>'+mapRow(r).map((cell,i)=>`<td class="${cols[i]==='Amount (CNY)'?'num':cols[i].includes('ID')||cols[i]==='Time'||cols[i]==='Value Date'||cols[i]==='Type'||cols[i]==='Actor'||cols[i]==='State Transition'?'mono':''}">${cell}</td>`).join('')+'</tr>').join('') || `<tr><td colspan="${cols.length}" class="empty-cell">No records found.</td></tr>`}
+          ${vis.map(r=>'<tr>'+mapRow(r).map((cell,i)=>`<td class="${cols[i]==='Amount (CNY)'?'num':cols[i].includes('ID')||cols[i]==='Time'||cols[i]==='Value Date'||cols[i]==='Msg'||cols[i]==='Actor'||cols[i]==='State Transition'?'mono':''}">${cell}</td>`).join('')+'</tr>').join('') || `<tr><td colspan="${cols.length}" class="empty-cell">No records found.</td></tr>`}
         </tbody>
       </table>
     </div>
   </section>`;
+}
+
+function targetStatusOf(mode){
+  if(mode === 'Cancel') return 'CANCELLED';
+  if(mode === 'Close') return 'CLOSED';
+  return 'SETTLED';
 }
 
 function render(){
@@ -884,51 +1276,51 @@ function openModal(title, bodyHtml, footHtml='', cls=''){
 function openDetail(row){
   const raw = buildRaw(row);
   const evs = rowAudits([row.id]);
-  const diag = diagnoseRow(row);
+  const customEntries = Object.entries(row.custom || {});
   openModal(`Instruction Detail · ${fullId(row)}`, `
     <div class="kv-box">
-      <div><small>Instruction / Msg ID</small><strong class="mono">${fullId(row)}</strong></div>
+      <div><small>ID</small><strong class="mono">${fullId(row)}</strong></div>
       <div><small>Amount (CNY)</small><strong class="mono">${fmt(row.amount)}</strong></div>
-      <div><small>Status</small>${statusCell(row)}</div>
-      <div><small>Message Type / Dir</small><strong class="mono">${msgCode(row)} (${TYPES[row.kind][0]})</strong></div>
-      <div><small>Counterparty &amp; Bank Code</small><strong class="mono">${BANKS[row.bank]} · ${row.bankCode}</strong></div>
-      <div><small>Value Date / Age</small><strong class="mono">${row.date} · ${fmtAge(row.time)}</strong></div>
-      <div><small>Reference / Bond / OrigMsgId</small><strong class="mono">${row.ref||'—'}</strong></div>
-      <div style="grid-column:span 2"><small>Remittance Info (RmtInf)</small><strong>${esc(row.rmt||'—')}</strong></div>
+      <div><small>Status</small><div>${statusBadge(row)}</div></div>
+      <div><small>Direction / Msg Type</small><strong class="mono">${TYPES[row.kind][0]} · ${msgCode(row)}</strong></div>
+      <div><small>Counterparty &amp; Code</small><strong class="mono">${BANKS[row.bank]} · ${row.bankCode}</strong></div>
+      <div><small>Value Date / Time</small><strong class="mono">${row.date} · ${row.time}</strong></div>
     </div>
-    ${diag ? `<div class="diag-reason ${diag.tone}"><strong>${diag.badge}:</strong> ${esc(diag.reason)}</div>` : ''}
+    ${row.closeReason ? `<div class="banner banner-warn"><strong>Close Reason:</strong> ${esc(row.closeReason)}</div>` : ''}
+    <div class="mb-card">
+      <div class="mb-head"><span>${row.internal?'Internal Source / Custom Fields':'External CNAPS / Custom Fields'}</span><span class="mono muted">${customEntries.length} fields</span></div>
+      <table class="kv-tbl"><tbody>${customEntries.map(([k,v])=>`<tr><td class="k">${esc(k)}</td><td class="v">${esc(v)}</td></tr>`).join('')}</tbody></table>
+    </div>
     <div>
-      <strong style="display:block;margin-bottom:6px">Audit Trail (${evs.length})</strong>
-      <div style="border:1px solid var(--border);border-radius:var(--r);padding:4px 8px;background:var(--surface-alt)">${renderAuditMiniTable(evs)}</div>
+      <strong style="display:block;margin-bottom:5px;font-size:11.5px">Audit Trail (${evs.length})</strong>
+      <div style="border:1px solid var(--border);border-radius:var(--r);padding:4px 8px;background:var(--bg-secondary)">${renderAuditMiniTable(evs)}</div>
     </div>
-    <details class="raw-fold">
-      <summary>
-        <span>Raw Payload (${row.internal?'ISO 20022 XML':'CNAPS Fixed Header + XML'}) · Collapsed by default</span>
-        <span class="muted">Click to expand</span>
-      </summary>
-      <div class="raw-fold-body">
-        <div style="display:flex;justify-content:flex-end">
-          <button type="button" class="ctrl-btn" data-action="copy-dlg" data-raw="${esc(raw)}">Copy Raw Payload</button>
-        </div>
-        <pre class="xml-mini" style="max-height:280px">${highlightXml(raw)}</pre>
+    <div class="raw-pane">
+      <div class="raw-pane-head">
+        <span>Raw Payload (${row.internal?'ISO 20022 XML':'CNAPS Fixed Header + XML'})</span>
+        <button type="button" class="ctrl-btn" style="height:20px;font-size:10.5px" data-action="copy-raw" data-raw="${esc(raw)}">Copy Raw</button>
       </div>
-    </details>
+      <pre class="xml-box" style="max-height:240px">${highlightXml(raw)}</pre>
+    </div>
   `, '', 'drawer');
 }
 
 function openSubmitModal(op){
   activeOp = op;
-  const isManual = op === 'Manual Match', isForce = op === 'Force Settle';
-  if(!selA.length || (isManual && !validate(selA,selB).valid) || (op==='Cancel' && selA.some(r=>r.status==='sent'))) return;
+  const isManual = op === 'Manual Match', isClose = op === 'Close';
+  if(!selA.length || (isManual && !evaluateMatch(selA,selB).valid) || (op==='Cancel' && selA.some(r=>r.dispatched))) return;
   const rows = isManual ? [...selA, ...selB] : selA;
-  openModal(`${op} · Submit for Maker-Checker Approval`, `
-    ${!isManual ? `<div class="banner banner-warn">${isForce?'Upon approval, selected internal instructions will be settled directly and downstream feedback will be dispatched.':'Upon approval, selected unsettled internal instructions will be cancelled with an audit record.'}</div>` : ''}
-    <table class="ag" style="border:1px solid var(--border)">
-      <thead><tr><th>Source</th><th>ID</th><th>Cpty</th><th>Dir</th><th>Reference</th><th class="num">Amount (CNY)</th></tr></thead>
-      <tbody>${rows.map(r=>`<tr><td>${srcLabel(r)}</td><td class="mono">${fullId(r)}</td><td>${BANKS[r.bank]}</td><td>${TYPES[r.kind][0]}</td><td class="mono">${r.ref||'—'}</td><td class="num">${fmt(r.amount)}</td></tr>`).join('')}</tbody>
+  const targetSt = targetStatusOf(op);
+  openModal(`${op} -> ${targetSt} · Submit for Maker-Checker Approval`, `
+    ${!isManual ? `<div class="banner banner-warn">${isClose
+      ? 'Administrative Close transitions selected OPEN instructions to CLOSED (e.g. offline resolution / write-off) without standard external auto-match.'
+      : 'Cancellation transitions selected non-dispatched OPEN instructions to CANCELLED with an immutable audit record.'}</div>` : ''}
+    <table class="dg" style="border:1px solid var(--border)">
+      <thead><tr><th>Source</th><th>ID</th><th>Direction</th><th>Value Date</th><th>Counterparty</th><th>Reference</th><th class="num">Amount (CNY)</th></tr></thead>
+      <tbody>${rows.map(r=>`<tr><td>${srcLabel(r)}</td><td class="mono">${fullId(r)}</td><td>${TYPES[r.kind][0]}</td><td class="mono">${r.date}</td><td>${BANKS[r.bank]}</td><td class="mono">${r.ref||'—'}</td><td class="num">${fmt(r.amount)}</td></tr>`).join('')}</tbody>
     </table>
-    <label class="field-group">${isManual?'Match Notes (Optional)':'Reason (Required)'}<textarea id="f-reason" class="field-input" placeholder="Enter audit justification for the checker"></textarea></label>
-    ${isForce ? `<label class="field-group">Settlement Proof / Receipt ID (Required)<input id="f-proof" class="field-input mono" placeholder="e.g. SHCH-20261224-09"></label>` : ''}
+    <label class="field-group">${isManual?'Match Notes (Optional)':'Reason (Required)'}<textarea id="f-reason" class="field-input" placeholder="Enter audit justification for ops.checker"></textarea></label>
+    ${isClose ? `<label class="field-group">Offline Proof / Ticket Reference (Required)<input id="f-proof" class="field-input mono" placeholder="e.g. SHCH-20261224-09 or INC-44201"></label>` : ''}
   `, `<button type="button" class="btn" data-action="close-dlg">Cancel</button><button type="button" class="btn btn-primary" data-action="confirm-submit">Lock &amp; Submit</button>`, 'wide');
 }
 
@@ -939,43 +1331,51 @@ function openReqModal(id){
   if(!r) return;
   const rows = [...r.a, ...r.b];
   const relAudits = rowAudits([r.id, ...(r.reqId?[r.reqId]:[]), ...rows.map(x=>x.id)]);
+  const targetSt = targetStatusOf(r.mode);
   openModal(`${isPending?'Maker-Checker Review':'Settlement Record'} · ${r.id}`, `
     <div class="kv-box">
-      <div><small>Action</small><strong>${r.mode}</strong></div>
+      <div><small>Action / Target Status</small><strong>${r.mode} -> ${targetSt}</strong></div>
       <div><small>Amount (CNY)</small><strong class="mono">${fmt(sum(r.a))}</strong></div>
       <div><small>Maker / Checker</small><strong>${r.maker} / ${r.checker||'ops.checker (Pending)'}</strong></div>
       <div><small>Time</small><strong class="mono">${r.time}</strong></div>
       <div><small>Reason</small><strong>${esc(r.reason||'—')}</strong></div>
-      <div><small>Proof ID</small><strong class="mono">${esc(r.proof||'—')}</strong></div>
+      <div><small>Proof / Ticket Ref</small><strong class="mono">${esc(r.proof||'—')}</strong></div>
     </div>
-    <table class="ag" style="border:1px solid var(--border)">
-      <thead><tr><th>Source</th><th>ID</th><th>Cpty</th><th>Dir</th><th>Reference</th><th class="num">Amount (CNY)</th></tr></thead>
-      <tbody>${rows.map(x=>`<tr><td>${srcLabel(x)}</td><td class="mono">${fullId(x)}</td><td>${BANKS[x.bank]}</td><td>${TYPES[x.kind][0]}</td><td class="mono">${x.ref||'—'}</td><td class="num">${fmt(x.amount)}</td></tr>`).join('')}</tbody>
+    <table class="dg" style="border:1px solid var(--border)">
+      <thead><tr><th>Source</th><th>ID</th><th>Direction</th><th>Value Date</th><th>Counterparty</th><th>Reference</th><th class="num">Amount (CNY)</th></tr></thead>
+      <tbody>${rows.map(x=>`<tr><td>${srcLabel(x)}</td><td class="mono">${fullId(x)}</td><td>${TYPES[x.kind][0]}</td><td class="mono">${x.date}</td><td>${BANKS[x.bank]}</td><td class="mono">${x.ref||'—'}</td><td class="num">${fmt(x.amount)}</td></tr>`).join('')}</tbody>
     </table>
     <div>
-      <strong style="display:block;margin-bottom:6px">Audit Trail (${relAudits.length})</strong>
-      <div style="border:1px solid var(--border);border-radius:var(--r);padding:4px 8px;background:var(--surface-alt)">${renderAuditMiniTable(relAudits)}</div>
+      <strong style="display:block;margin-bottom:5px;font-size:11.5px">Audit Trail (${relAudits.length})</strong>
+      <div style="border:1px solid var(--border);border-radius:var(--r);padding:4px 8px;background:var(--bg-secondary)">${renderAuditMiniTable(relAudits)}</div>
     </div>
     ${isPending ? `<label class="field-group">Checker Comment (Required on Reject)<textarea id="f-comment" class="field-input"></textarea></label>` : ''}
     ${r.failed ? `<div class="banner banner-err">Downstream feedback failed after max Outbox retries. Replay preserves the immutable original MsgId.</div>` : ''}
   `, isPending
-      ? `<button type="button" class="btn btn-danger" data-action="reject-req">Reject &amp; Unlock</button><button type="button" class="btn btn-ok" data-action="approve-req">Approve &amp; Settle</button>`
+      ? `<button type="button" class="btn btn-danger" data-action="reject-req">Reject &amp; Unlock</button><button type="button" class="btn btn-ok" data-action="approve-req">Approve -> ${targetSt}</button>`
       : (r.failed ? `<button type="button" class="btn" data-action="close-dlg">Close</button><button type="button" class="btn btn-primary" data-action="replay-fb">Replay Original Feedback</button>` : ''), 'wide');
 }
 
 function pickRow(row, additive){
-  if(row.status === 'pending'){
+  if(row.locked){
     const req = data.pending.find(r => r.a.includes(row) || r.b.includes(row));
     if(req) openReqModal(req.id);
     return;
   }
   focusedRow = row;
   focusedPane = row.internal ? 'a' : 'b';
+  if(row.status !== 'OPEN'){
+    selA = [];
+    selB = [];
+    relaxFilter = false;
+    render();
+    return;
+  }
   const cur = row.internal ? selA : selB;
   const toggled = cur.includes(row) ? cur.filter(x=>x!==row) : [...cur, row];
   if(row.internal){
-    selA = additive ? toggled : [row];
-    if(!additive) selB = [];
+    selA = additive ? toggled.filter(x=>x.status==='OPEN') : [row];
+    if(!additive){ selB = []; relaxFilter = false; }
   } else {
     selB = additive ? toggled : [row];
   }
@@ -987,25 +1387,33 @@ document.addEventListener('click', e => {
   const btn = e.target.closest('button');
   const d = btn?.dataset || {};
   if(d.page !== undefined){ page = Number(d.page); qList=''; render(); return; }
-  if(d.dock){ dockTab = d.dock; render(); return; }
-  if(d.sf !== undefined){ statusFilter = d.sf; render(); return; }
+  if(d.dock){ dockTab = d.dock; dockCollapsed = false; render(); return; }
+  if(d.rf !== undefined){ ribbonFilter = d.rf; selA=[]; selB=[]; relaxFilter=false; render(); return; }
   if(d.detail){ const r = allRows().find(x=>x.id===d.detail); if(r) openDetail(r); return; }
   if(d.req){ openReqModal(d.req); return; }
   if(d.locate){
     const r = data.left.find(x=>x.id===d.locate);
-    if(r){ statusFilter=''; kindFilter=''; qLeft=''; qRight=''; selA=[r]; selB=[]; focusedRow=r; page=0; render(); }
+    if(r){ ribbonFilter='open'; kindFilter=''; qLeft=''; qRight=''; relaxFilter=false; selA=[r]; selB=[]; focusedRow=r; page=0; render(); }
     return;
   }
   if(d.action === 'close-dlg'){ dialog.close(); return; }
-  if(d.action === 'reset'){ data = seed(); serial=202; matchSeq=1022; auditSeq=1013; auditCat=''; selA=[data.left[0]]; selB=[data.right[0]]; focusedRow=data.left[0]; page=0; statusFilter=''; kindFilter=''; qLeft=''; qRight=''; render(); toast('Demo dataset reset.'); return; }
-  if(d.action === 'clear'){ selA=[]; selB=[]; render(); return; }
+  if(d.action === 'reset'){
+    data = seed(); serial=202; matchSeq=1022; auditSeq=1013; auditCat='';
+    selA=[data.left[0]]; selB=[data.right[0]]; focusedRow=data.left[0];
+    page=0; ribbonFilter='open'; kindFilter=''; qLeft=''; qRight=''; relaxFilter=false;
+    render(); toast('Demo dataset reset.'); return;
+  }
+  if(d.action === 'clear'){ selA=[]; selB=[]; relaxFilter=false; render(); return; }
+  if(d.action === 'layout-stacked'){ layoutMode='stacked'; render(); return; }
+  if(d.action === 'layout-side'){ layoutMode='side'; render(); return; }
+  if(d.action === 'toggle-dock'){ dockCollapsed = !dockCollapsed; render(); return; }
+  if(d.action === 'toggle-relax'){ relaxFilter = !relaxFilter; render(); return; }
   if(d.action === 'rank-smart'){ rankMode=true; render(); return; }
   if(d.action === 'rank-time'){ rankMode=false; render(); return; }
   if(d.action === 'submit'){ openSubmitModal('Manual Match'); return; }
-  if(d.action === 'force'){ openSubmitModal('Force Settle'); return; }
+  if(d.action === 'close-instr'){ openSubmitModal('Close'); return; }
   if(d.action === 'cancel'){ openSubmitModal('Cancel'); return; }
-  if(d.action === 'copy-preview' && focusedRow){ navigator.clipboard?.writeText(buildRaw(focusedRow)); toast('Copied live XML payload.'); return; }
-  if(d.action === 'copy-dlg'){ navigator.clipboard?.writeText(d.raw||''); toast('Copied raw XML payload.'); return; }
+  if(d.action === 'copy-raw'){ navigator.clipboard?.writeText(d.raw||''); toast('Copied raw payload to clipboard.'); return; }
   if(d.action === 'export-audit'){
     const header = 'EventID,Time,Category,Event,Actor,Targets,Transition,Detail\n';
     const csv = header + data.auditLog.map(ev => [ev.id,ev.time,ev.cat,ev.event,ev.actor,ev.targets.join(';'),ev.transition,ev.detail].map(v => `"${String(v).replaceAll('"','""')}"`).join(',')).join('\n');
@@ -1017,18 +1425,18 @@ document.addEventListener('click', e => {
     return;
   }
   if(d.action === 'confirm-submit'){
-    const isManual = activeOp === 'Manual Match';
-    const reason = $('f-reason').value.trim(), proof = $('f-proof')?.value.trim()||'';
+    const isManual = activeOp === 'Manual Match', isClose = activeOp === 'Close';
+    const reason = $('f-reason').value.trim(), proof = $('f-proof')?.value.trim() || '';
     if(!isManual && !reason){ $('f-reason').focus(); toast('Reason is required.'); return; }
-    if(activeOp==='Force Settle' && !proof){ $('f-proof').focus(); toast('Settlement proof ID is required.'); return; }
+    if(isClose && !proof){ $('f-proof').focus(); toast('Offline proof / ticket reference is required.'); return; }
     const ext = isManual ? [...selB] : [];
     const rows = [...selA, ...ext];
-    const req = {id:'MC-'+serial++, mode:activeOp, a:[...selA], b:ext, before:rows.map(x=>x.status), maker:'ops.maker', time:nowStr(), reason, proof};
+    const req = {id:'MC-'+serial++, mode:activeOp, a:[...selA], b:ext, maker:'ops.maker', time:nowStr(), reason, proof};
     data.pending.unshift(req);
-    rows.forEach(x=>x.status='pending');
-    recordAudit('MAKER', 'MAKER_SUBMIT', 'ops.maker', [req.id, ...rows.map(x=>x.id)], 'OPEN/AMB -> PENDING',
+    rows.forEach(x => { x.locked = true; });
+    recordAudit('MAKER', 'MAKER_SUBMIT', 'ops.maker', [req.id, ...rows.map(x=>x.id)], `OPEN -> PENDING_${targetStatusOf(activeOp)}`,
       `Submitted ${activeOp} ${req.id} (${fmt(sum(req.a))} CNY)${proof?' · Proof '+proof:''}${reason?' · '+reason:''}`);
-    selA=[]; selB=[];
+    selA=[]; selB=[]; relaxFilter=false;
     dialog.close(); render();
     toast(`${req.id} locked and submitted for approval.`, true);
     return;
@@ -1039,25 +1447,30 @@ document.addEventListener('click', e => {
     const comment = $('f-comment').value.trim();
     if(!ok && !comment){ $('f-comment').focus(); toast('Checker comment is required when rejecting.'); return; }
     const rows = [...req.a, ...req.b];
+    const targetSt = targetStatusOf(req.mode);
     if(ok){
       const matchId = 'M-' + (matchSeq++);
-      rows.forEach(x => x.status = req.mode==='Cancel' ? 'cancel' : 'done');
+      rows.forEach(x => {
+        x.locked = false;
+        x.status = targetSt;
+        if(targetSt === 'CLOSED') x.closeReason = `${req.reason}${req.proof ? ' · Ref ' + req.proof : ''}`;
+      });
       data.history.unshift({...req, id:matchId, reqId:req.id, checker:'ops.checker', comment, time:nowStr(), failed:false});
-      recordAudit('CHECKER', req.mode==='Cancel'?'CHECKER_CANCEL_APPROVE':'CHECKER_APPROVE', 'ops.checker',
-        [matchId, req.id, ...rows.map(x=>x.id)], req.mode==='Cancel'?'PENDING -> CANCELLED':'PENDING -> SETTLED',
+      recordAudit('CHECKER', `CHECKER_${targetSt}_APPROVE`, 'ops.checker',
+        [matchId, req.id, ...rows.map(x=>x.id)], `OPEN -> ${targetSt}`,
         `Approved ${req.mode} ${req.id} -> ${matchId} (${fmt(sum(req.a))} CNY)${comment?' · '+comment:''}`);
-      if(req.mode !== 'Cancel'){
+      if(targetSt === 'SETTLED'){
         recordAudit('OUTBOX', 'FEEDBACK_SENT', 'SYSTEM', [matchId, ...req.a.map(x=>x.id)], 'PENDING -> SENT',
-          `Downstream ISO 20022 feedback dispatched for ${matchId} after approval`);
+          `Downstream ISO 20022 confirmation dispatched for ${matchId}`);
       }
     } else {
-      rows.forEach((x,i) => { x.status = req.before[i]; });
-      recordAudit('CHECKER', 'CHECKER_REJECT', 'ops.checker', [req.id, ...rows.map(x=>x.id)], 'PENDING -> RESTORED',
+      rows.forEach(x => { x.locked = false; });
+      recordAudit('CHECKER', 'CHECKER_REJECT', 'ops.checker', [req.id, ...rows.map(x=>x.id)], 'LOCKED -> OPEN',
         `Rejected ${req.mode} ${req.id}; instructions unlocked · ${comment}`);
     }
     data.pending = data.pending.filter(x=>x!==req);
     dialog.close(); render();
-    toast(ok ? `${req.id} approved and settled.` : `${req.id} rejected; instructions unlocked.`);
+    toast(ok ? `${req.id} approved -> ${targetSt}.` : `${req.id} rejected; instructions unlocked.`);
     return;
   }
   if(d.action === 'replay-fb'){
@@ -1082,6 +1495,7 @@ document.addEventListener('click', e => {
 document.addEventListener('change', e => {
   if(e.target.id === 'kind-filter'){ kindFilter = e.target.value; render(); }
   if(e.target.id === 'audit-cat'){ auditCat = e.target.value; render(); }
+  if(e.target.id === 'chk-hl'){ highlightShared = e.target.checked; render(); }
 });
 document.addEventListener('input', e => {
   if(e.isComposing) return;
@@ -1091,7 +1505,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('compositionend', e => e.target.dispatchEvent(new Event('input',{bubbles:true})));
 
-// Institutional Keyboard Flow: ArrowUp / ArrowDown to step rows, Space to toggle check, Enter to inspect XML
+// Keyboard Flow: ArrowUp / ArrowDown step rows, Space toggle selection, Enter inspect detail
 document.addEventListener('keydown', e => {
   if(page !== 0 || dialog.open || e.target.matches('input,textarea,select')) return;
   const list = focusedPane === 'a' ? getLeftRows() : getRightRows();
